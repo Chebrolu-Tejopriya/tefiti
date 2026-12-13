@@ -1,0 +1,4 @@
+node_modules/
+dist/
+*.jpg
+!terrain/rock_face_03_*_1k.jpg

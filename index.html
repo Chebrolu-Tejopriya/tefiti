@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tidebound · A Pacific Voyage</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"></head>
+<body>
+<div id="shade"></div>
+<header>
+<svg width="58" height="54" viewBox="0 0 60 56" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 42Q15 36 29 42T56 42M12 49Q18 45 29 49T48 49M28 34V4L10 35Q18 31 28 34ZM33 10Q45 20 49 36Q42 32 33 35Z" fill="currentColor" stroke-linejoin="round"/></svg>
+<div id="actions">
+<button id="camera" title="Navigator view (C)" aria-label="Navigator view" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 7H7L9 4H15L17 7H21V20H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button id="audio" aria-label="Toggle ocean sound" title="Ocean sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/><path id="mute" d="M16 10L21 15M16 15L21 10"/></svg></button>
+<button id="full" aria-label="Toggle fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
+<button id="pause" aria-label="Pause voyage" hidden>Ⅱ</button>
+</div></header>
+<main>
+<div class="ornament"><i></i>✦<i></i></div>
+<small>THE HEART RETURNS</small>
+<h1>Tidebound</h1>
+<p>Guide Moana through five crossings to restore the Heart of Te Fiti.</p>
+<button id="play"><svg viewBox="0 0 16 16" width="15"><path fill="currentColor" d="M3 1L15 8L3 15Z"/></svg><span>Set sail</span></button>
+<button id="watch">Watch the voyage <span>15s</span></button>
+</main>
+<button id="leave" hidden>Skip ✕</button>
+<footer><span><kbd>←</kbd><kbd>→</kbd> Steer</span><span><kbd>↑</kbd> Accelerate</span><span><kbd>↓</kbd> Slow down</span></footer>
+<section id="story" hidden aria-live="polite">
+<div id="frame"><img alt=""></div>
+<div id="caption"><small></small><h2></h2><blockquote></blockquote><div id="task"></div><button id="advance"></button></div>
+</section>
+<div id="hud" hidden><b>Te Fiti</b><div id="course"></div><div id="track"><div></div></div><output></output><div id="pearls"></div></div>
+<aside hidden><button data-key="ArrowLeft">←</button><button data-key="ArrowRight">→</button><button data-key="ArrowDown">↓</button><button data-key="ArrowUp">↑</button></aside>
+<script type="module" src="./main.ts"></script></body></html>
