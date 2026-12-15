@@ -25,9 +25,17 @@ function arm(side:number){
    const fore=smooth(d1-d2,-.047,.047)
    const radial=Math.hypot(p.x,p.z*1.37)
    const edge=.147+.048*smooth(p.y,.16,.34)
-   const free=smooth(radial,edge-.026,edge+.028)
+   // Blend the shoulder into the chest across the clavicle. Gradually give
+   // the whole arm to the joint below the cap, including its inner surface.
+   const along=p1.distanceTo(shoulder)
+   const cap=1-smooth(along,.045,.15)
+   const outer=smooth(side*p.x,.12,.255)
+   const free=T.MathUtils.lerp(smooth(radial,edge-.026,edge+.028),outer,cap)
    const palm=1-smooth(p.distanceTo(hand),.078,.139)
-   const amount=Math.max(palm,(1-smooth(Math.min(d1,d2),.072,.095))*free)
+   // Leave the entire deltoid inside the fully weighted radius. Cutting
+   // through its outer skin produces a moving band in the specular lobe.
+   const radius=.072+.011*cap
+   const amount=Math.max(palm,(1-smooth(Math.min(d1,d2),radius,radius+.023))*free)
    const offset=p1.copy(p).sub(hand)
    const curl=palm*smooth(-offset.dot(back),.003,.032)*smooth(offset.dot(across),-.021,.002)
    return {amount,fore,palm,curl}

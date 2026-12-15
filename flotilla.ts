@@ -16,27 +16,35 @@ function surface(mat:T.MeshStandardMaterial,tag:string){
    #include <begin_vertex>
    localPoint=position;grainUV=uv;
    ${cloth?'transformed.z+=sin(uv.x*3.14159)*sin(uv.y*3.14159)*(.24*sin(2.7*clock+position.y*.74+position.x*.7)+.056*sin(position.y*5.+clock*5.));':''}
+   ${tag==='Streamers'?'float drop=1.-uv.y;transformed.x+=drop*drop*(.44+.28*sin(clock*5.+position.y*3.));transformed.z+=drop*.26*sin(position.x*3.+clock*6.+drop*5.);':''}
    ${leaf?'transformed.x+=.12*sin(clock*2.+position.y*.84);transformed.z+=.09*sin(clock*3.+position.x*.73);':''}
   `)
   if(cloth)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
    vec2 uvFleet=grainUV;
    float uF=uvFleet.x,vF=uvFleet.y;
    float border=min(min(uF,1.-uF),min(vF,1.-vF));
-   float distF=length((uvFleet-vec2(.5,.57))*vec2(1.22,1.));
+   vec2 mark=abs((uvFleet-vec2(.5,.57))*vec2(1.22,1.));
+   float distF=length(mark);
    float aaF=clamp(fwidth(distF),.001,.035);
-   float ringF=1.-smoothstep(.024-aaF,.024+aaF,abs(distF-.199));
-   float coreF=1.-smoothstep(.015-aaF,.015+aaF,abs(distF-.12));
+   // A broken ochre stamp on the bleached panels.
+   float chip=fb(uvFleet*39.)*.016;
+   float ringF=1.-smoothstep(.013-aaF,.013+aaF,abs(mark.x+mark.y*.69-.214+chip));
+   ringF*=smoothstep(.025,.04,mark.y);
+   float coreF=1.-smoothstep(.025-aaF,.025+aaF,abs(vF-.59-.41*mark.x+chip));
+   coreF*=smoothstep(.004,.02,mark.x)*(1.-smoothstep(.107,.129,mark.x));
+   float fang=smoothstep(.47,.49,vF)*(1.-smoothstep(.51,.53,vF))*(1.-smoothstep(.055,.083,mark.x));
+   coreF=max(coreF,fang*step(.25,fract(uF*33.)));
    float bandF=1.-smoothstep(.004,.012,abs(border-.074));
    float teethF=step(.14,vF)*step(vF,.24-.19*abs(fract(uF*9.)-.5))*step(.1,border);
-   vec3 ochre=mix(vec3(.6,.072,.016),vec3(.95,.48,.125),smoothstep(.1,.52,vColor.g/max(.001,vColor.r)));
-   diffuseColor.rgb=mix(ochre,vec3(.265,.021,.013),max(max(ringF,coreF),max(teethF,1.-smoothstep(.03,.04,border))));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.68,.29),max(bandF,1.-smoothstep(.036,.046,distF)));
+   vec3 ochre=mix(vec3(.24,.092,.038),vec3(.99,.749,.45),smoothstep(.08,.41,vColor.g/max(.001,vColor.r)));
+   diffuseColor.rgb=mix(ochre,vec3(.112,.034,.023),max(max(ringF,coreF),max(teethF,1.-smoothstep(.03,.04,border))));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.062,.025),bandF);
   `)
   if(tag==='Planking')s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
    roughnessFactor=mix(.22,.74,smoothstep(.34,1.65,localPoint.y));
   `)
-  s.fragmentShader=noise+'varying vec3 localPoint;varying vec2 grainUV;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+  s.fragmentShader=noise+'uniform float clock;varying vec3 localPoint;varying vec2 grainUV;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 p=localPoint;
    vec2 q=vec2(p.x+.61*p.z,p.y+.14*p.z);
    float fine=1.-smoothstep(.02,.14,length(fwidth(q)));
@@ -49,18 +57,24 @@ function surface(mat:T.MeshStandardMaterial,tag:string){
     float seam=max(stitch.y,.45*stitch.x);
     float weave=sin(q.x*81.)*cos(q.y*96.);
     float panel=hash(floor(clothUV));
+    float soot=fb(grainUV*vec2(18.,4.)+wear*.6);
+    float hem=1.-smoothstep(0.,.17,min(min(grainUV.x,1.-grainUV.x),min(grainUV.y,1.-grainUV.y)));
+    outgoingLight*=mix(vec3(1.),vec3(.36,.23,.16),hem*(.55+.44*soot));
     float bleach=smoothstep(.38,.82,wear*.69+.31*fb(q*.36));
     float loose=1.-smoothstep(.03,.29,min(grainUV.x,1.-grainUV.x));
     float yarn=smoothstep(.34,.65,sin(clothUV.x*79.))*(1.-smoothstep(.015,.07,filterWidth.x));
-    outgoingLight*=.78+.29*wear+.14*panel+.14*fine*weave-seam*.32;
+    outgoingLight*=.55+.38*wear+.31*panel+.14*fine*weave-seam*.42;
     outgoingLight+=diffuseColor.rgb*vec3(.34,.19,.095)*(.44+.63*wear);
     outgoingLight+=vec3(.14,.083,.041)*bleach*(.25+loose)+vec3(.34,.2,.07)*stitch.y*yarn;
     outgoingLight*=.71+.29*clamp(vColor.r*1.35,0.,1.);
+   `:tag==='Streamers'?`
+    outgoingLight*=.73+.36*wear+.12*sin(grainUV.x*12.);
+    outgoingLight+=diffuseColor.rgb*.24;
    `:leaf?`
     outgoingLight*=.69+.46*wear;
     outgoingLight+=diffuseColor.rgb*vec3(.38,.51,.12);
    `:tag==='Firelight'?`
-    outgoingLight=vec3(2.6,1.04,.21);
+    outgoingLight=vec3(3.1,.74,.084)*(.84+.16*sin(clock*8.+p.x*13.)+.09*sin(clock*17.+p.y));
    `:tag==='Cordage'?`
     float twist=dot(grainUV,vec2(48.,137.));
     float ply=sin(twist)*.24+sin(3.*twist)*.09;
@@ -93,7 +107,8 @@ function surface(mat:T.MeshStandardMaterial,tag:string){
 // A hoisted cloth repeats the hand signal above the gunwale at sailing distance.
 function warningFlag(ship:T.Group,side:number){
  const post=new T.Mesh(new T.CylinderGeometry(.046,.069,4.55,8),new T.MeshStandardMaterial({color:0x854327}))
- post.position.set(-side*3.28,4.7,3.85)
+ const flagship=side===0
+ post.position.set(flagship?-3.17:-side*3.28,flagship?7.09:4.7,flagship?6.55:3.85)
  ship.add(post)
  const cloth=new T.PlaneGeometry(1,1,18,7)
  const mat=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.89})
@@ -111,11 +126,11 @@ function warningFlag(ship:T.Group,side:number){
  return (t:number,pull:number)=>{
   flag.visible=pull>.005
   if(!flag.visible)return
-  flag.position.set(post.position.x,3.34+2.82*pull,post.position.z)
+  flag.position.set(post.position.x,post.position.y-1.36+2.82*pull,post.position.z)
   for(let j=0;j<=7;j++)for(let i=0;i<=18;i++){
    const u=i/18,v=j/7-.5
    const bend=Math.sin(u*7-t*8+side+v*.58)
-   cloth.attributes.position.setXYZ(j*19+i,-side*1.94*u*pull,
+   cloth.attributes.position.setXYZ(j*19+i,(flagship?-2.36:-side*1.94)*u*pull,
     v*(1.38-.53*u)-u*(1-pull)*1.46+.16*u*bend,.19*u*bend)
   }
   cloth.attributes.position.needsUpdate=true
@@ -133,7 +148,7 @@ export function flotilla(parent:T.Group){
   parent.add(g)
   return g
  })
- const pennants=ships.map((ship,i)=>i===1?null:warningFlag(ship,i-1))
+ const pennants=ships.map((ship,i)=>warningFlag(ship,i-1))
  new GLTFLoader().load(new URL('./character/RaiderFleet.glb',import.meta.url).href,file=>{
   for(const mesh of [...file.scene.children]){
    if(!(mesh instanceof T.Mesh))continue
@@ -144,11 +159,11 @@ export function flotilla(parent:T.Group){
    ships[index].add(mesh)
   }
  },undefined,e=>console.error('Fleet asset failed to load',e))
- function move(t:number,side:number,phase:number,depart:number){
+ function move(t:number,side:number,phase:number,depart:number,warning=0){
   ships.forEach((s,i)=>{
    const dir=i-1
    const pull=T.MathUtils.smootherstep(phase,.07,.19)*(1-T.MathUtils.smootherstep(phase,.42,.63))
-   pennants[i]?.(t,dir===side?pull:0)
+   pennants[i](t,dir===side?Math.max(pull,warning):0)
    const press=dir===side?Math.sin(phase*Math.PI):0
    s.position.x=formation[i].x+dir*(6*depart-1.3*press)
    s.position.z=formation[i].z+press*1.85-depart*4

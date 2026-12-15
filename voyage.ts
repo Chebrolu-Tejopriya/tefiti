@@ -34,7 +34,7 @@ export function passage(scene:T.Scene,boat:T.Group){
  const flutter=new T.InstancedMesh(petal,pink,190)
  const pose=new T.Object3D()
  flutter.frustumCulled=false;scene.add(flutter)
- const start=new T.Vector3(),end=new T.Vector3(0,4,-740)
+ const start=new T.Vector3(),end=new T.Vector3(0,6.54,-738.68)
  return (fire:boolean,t:number,active:boolean,restore:number)=>{
   const pulse=Math.pow(.5+.5*Math.cos(t*3.8),5)
   flutter.visible=active&&restore>2.6
@@ -42,9 +42,14 @@ export function passage(scene:T.Scene,boat:T.Group){
    for(let i=0;i<flutter.count;i++){
     const u=Math.max(0,restore-2.6-(i%31)*.074),a=i*2.399+.65*u
     const r=(.9+(i%11)*.33)*u
-    pose.position.set(Math.cos(a)*r+u*.72,4+(1.16+i%7*.48)*u-.63*u*u,-739+Math.sin(a)*r)
+    const y=end.y+(1.16+i%7*.48)*u-.63*u*u
+    // Split the rising petals around the face before they reach the chin.
+    const spread=T.MathUtils.smootherstep(y,8.2,10.2)
+    const x=Math.cos(a)*r+u*.72
+    const side=i%2?1:-1
+    pose.position.set(x*(1-spread)+side*(4.6+.35*x)*spread,y,-739+Math.sin(a)*r)
     pose.rotation.set(a,3*u+i,2.8*u)
-    pose.scale.set(.11,.032,.19).multiplyScalar(Math.min(1,u*3))
+    pose.scale.set(.045,.014,.084).multiplyScalar(Math.min(1,u*3))
     pose.updateMatrix();flutter.setMatrixAt(i,pose.matrix)
    }
    flutter.instanceMatrix.needsUpdate=true
@@ -57,7 +62,7 @@ export function passage(scene:T.Scene,boat:T.Group){
   heart.position.y+=Math.sin(Math.PI*f)*3+.09*Math.sin(t*2.)
   heart.scale.setScalar(.55+1.6*f);heart.rotation.y=t*(1-f)+.23*Math.sin(t)*f
   if(fire)heart.scale.multiplyScalar(1+.44*pulse)
-  glow.intensity=2+18*f+(fire?10*pulse:0)
+  glow.intensity=2+8*f+(fire?10*pulse:0)
   bloom.visible=restore>2.5
   if(bloom.visible)bloom.children.forEach((flower,i)=>{
    flower.position.y=wave(flower.position.x,flower.position.z,t)+.06

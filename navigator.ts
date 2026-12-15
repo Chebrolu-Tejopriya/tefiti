@@ -77,10 +77,10 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
      float wisp=smoothstep(.21,.48,position.x)*smoothstep(-.28,-.08,position.y);
      // Give the ends a lift proportional to wind exposure, with a delayed ripple.
      float lift=free*v*smoothstep(-.08,.33,position.x);
-     transformed.y+=lift*(.041+.019*sin(phase*.54)+.018*breeze);
+     transformed.y+=lift*(.024+.013*sin(phase*.54)+.011*breeze);
      transformed.y-=wisp*(.01+.009*sin(seed*12.));
      transformed+=free*mix(a,b,fract(lane));
-     transformed+=free*v*breeze*vec3(.012*sin(phase),.009*flutter,.009*cos(phase));
+     transformed+=free*v*breeze*vec3(.009*sin(phase),.007*flutter,.009*cos(phase));
      // Bring the ends together in a loose wave rather than a straight wind shear.
      transformed.x-=free*v*.032*smoothstep(.25,.54,position.x);
      transformed.y+=free*v*.012*sin(20.*position.x-8.*u+1.7*time);
@@ -166,8 +166,8 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
       float wave=.5+.5*sin(58.*sweep+sin(p.y*42.));
       float luster=.42+.29*wave+.19*grain+.26*strand;
       float broad=.5+.5*cos(32.*sweep-2.*sin(9.*p.z));
-      vec3 soft=base*1.16+tint*(.12+.39*crown+.065*back+.16*broad)*luster;
-      daylight=mix(daylight,soft,.60*rear);
+      vec3 soft=base*1.16+tint*(.12+.39*crown+.1*back+.25*broad)*luster;
+      daylight=mix(daylight,soft,.65*rear);
       // Carry the sheen across intersections and fade back to individual
       // curl lighting below the ears. Keep the grain in head coordinates.
       float roots=smoothstep(-.105,.087,p.y)*(1.-smoothstep(.245,.40,length(p)));
@@ -185,12 +185,20 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
           +vec3(.014,.028,.058)*skyLight*skyLight
           +vec3(.043,.029,.022)*grazing*sun;
       daylight=mix(daylight,rootLight*comb*separation,roots);
+      // The curved outer edge picks up blue sky, leaving inner locks dark.
+      float edgeSky=smoothstep(.13,.42,p.x)*smoothstep(-.32,.065,p.y);
+      daylight+=vec3(.012,.022,.042)*edgeSky*(.18+.82*sheen)*strand;
+      daylight+=vec3(.046,.021,.012)*sun*sun*roots*pow(max(0.,comb-.54),2.);
       float sunEdge=pow(max(0.,dot(normal,sunViewDir)),2.)*rim;
+      // Keep a broad reflection across each bend, with a cooler edge toward the sky.
+      float lift=(1.-roots)*(.35+.65*back);
+      daylight+=lift*mix(vec3(.059,.027,.015),vec3(.022,.037,.074),cool)
+                *(.17+.49*ribbon+.28*glint)*strand*density;
       daylight+=vec3(.62,.31,.115)*sunEdge*backLight*strand;
       ${veil?'diffuseColor.a*=1.-roots;':''}
      `:eyes?`
-      daylight=diffuseColor.rgb*(.43+.43*facing);
-      daylight*=1.-.51*smoothstep(.001,.024,localPoint.y);
+      daylight=diffuseColor.rgb*(.56+.48*facing);
+      daylight*=1.-.36*smoothstep(.003,.026,localPoint.y);
       float catchlight=pow(max(0.,dot(reflect(-V,normal),normalize(vec3(-.31,.64,.71)))),118.);
       daylight+=vec3(.028,.037,.058)*pow(max(normal.y,0.),3.)+vec3(.14,.12,.09)*catchlight;
      `:`
@@ -211,18 +219,32 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
        float bounce=smoothstep(.05,.89,-n.y);
        daylight+=vec3(.62,.165,.049)*through;
        daylight+=vec3(.008,.038,.046)*bounce*(.72+.28*sin(landPoint.z*3.+landPoint.x*4.));
-       float gloss=pow(max(dot(n,normalize(vec3(-.54,.36,.75))),0.),16.);
-       daylight+=vec3(.044,.033,.024)*gloss+vec3(.024,.026,.064)*sky;
-       daylight+=vec3(1.13,.66,.25)*edge+vec3(.39,.16,.065)*rim*wrap;
+       // Broad skin lobe with a tighter reflection over the nose and brow.
+       // The warm terminator follows the key as the head turns.
+       float scatter=exp(-5.8*(key+.12)*(key+.12))*(1.-.42*facing);
+       daylight+=diffuse*vec3(.138,.046,.028)*scatter;
+       vec3 halfSkin=normalize(V+normalize(vec3(-.78,.53,.33)));
+       float spec=max(0.,dot(n,halfSkin));
+       float gloss=pow(spec,13.);
+       float oil=0.18;
+       ${face?`
+        vec2 bridge=vec2(p.x/.037,(p.y+.032)/.059);
+        vec2 browPlane=vec2(p.x/.087,(p.y-.088)/.044);
+        oil+=.66*exp(-dot(bridge,bridge))+.29*exp(-dot(browPlane,browPlane));
+       `:''}
+       daylight+=vec3(.105,.086,.074)*oil*pow(spec,51.)*wrap;
+       daylight+=diffuse*vec3(.025,.083,.135)*smoothstep(.18,.95,n.x);
+       daylight+=vec3(.036,.026,.021)*gloss+vec3(.024,.026,.064)*sky;
+       daylight+=vec3(.94,.51,.22)*edge+vec3(.33,.135,.053)*rim*wrap;
        ${face?`
         float x=abs(p.x),y=p.y;
         float warmth=pow(1.-facing,3.)*smoothstep(-.6,.55,key);
         daylight+=vec3(.094,.025,.009)*warmth;
         float temples=smoothstep(.11,.163,x+.4*max(y,0.));
-        float occlusion=1.-.29*temples-.42*smoothstep(.11,.165,y);
+        float occlusion=1.-.25*temples-.42*smoothstep(.11,.165,y);
         daylight*=max(.38,occlusion);
         vec2 socket=vec2((x-.076)/.051,(y-.018)/.028);
-        daylight*=1.-.43*exp(-dot(socket,socket));
+        daylight*=1.-.31*exp(-dot(socket,socket));
         vec2 mouth=vec2(x/.065,(y+.108)/.026);
         daylight*=1.-.21*exp(-dot(mouth,mouth));
         vec2 underNose=vec2(x/.036,(y+.067)/.009);
@@ -234,8 +256,8 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
         vec2 cheekUV=vec2((x-.094)/.045,(y+.048)/.030);
         float cheek=exp(-dot(cheekUV,cheekUV));
         daylight*=mix(vec3(1.),vec3(1.045,.95,.95),cheek);
-        daylight+=vec3(.06,.021,.007)*exp(-900.*dot(p.xy-vec2(-.069,-.047),p.xy-vec2(-.069,-.047)));
-        daylight+=vec3(.14,.081,.054)*exp(-pow(abs(p.x+.017)/.022,2.)-pow(abs(y+.051)/.012,2.));
+        daylight+=vec3(.039,.017,.009)*exp(-900.*dot(p.xy-vec2(-.069,-.047),p.xy-vec2(-.069,-.047)));
+        daylight+=vec3(.048,.026,.016)*exp(-pow(abs(p.x+.017)/.022,2.)-pow(abs(y+.051)/.012,2.));
         daylight+=vec3(.018,.009,.006)*exp(-pow(abs(x-.086)/.045,2.)-pow(abs(y+.044)/.03,2.));
        `:`
         daylight*=1.-.56*smoothstep(.372,.485,p.y)*(1.-smoothstep(.074,.177,abs(p.x)));
@@ -246,8 +268,8 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
       `:`
        daylight+=diffuse*edge*.66;
        ${lips?`
-        daylight=mix(daylight,vec3(.22,.063,.049),.26);
-        daylight+=vec3(.048,.032,.023)*pow(max(0.,dot(normal,normalize(vec3(-.22,.42,.88)))),9.);
+        daylight=mix(daylight,vec3(.227,.058,.045),.18);
+        daylight+=vec3(.062,.040,.033)*pow(max(0.,dot(normal,normalize(vec3(-.22,.42,.88)))),9.);
        `:''}
       `}
      `}
@@ -299,14 +321,14 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
   const grin=ease*.63*pulse(1.88,.58)
   const soft=(ease-grin)*(.19+.57*pulse(2.52,.54)+.64*pulse(4.97,.92))
   const cheek=Math.min(1,.91*grin+.59*soft)
-  gaze.value.set(.009-.057*turn+.02*Math.tanh(4*Math.sin(t*1.23)),.019*Math.sin(t*1.5))
+  gaze.value.set(.009-.057*turn+.02*Math.tanh(4*Math.sin(t*1.23)),.046+.019*Math.sin(t*1.5))
   if(shot!==undefined){
    // A quick look toward the horizon precedes the head turn.
    const glance=T.MathUtils.smootherstep(shot,7.64,7.88)-T.MathUtils.smootherstep(shot,10.38,10.66)
    const follow=T.MathUtils.smootherstep(shot,7.78,8.52)-T.MathUtils.smootherstep(shot,10.53,11.34)
-   gaze.value.set(.009+.013*glance,.004+.012*glance-.056*pulse(2.95,.32))
-   head.rotation.z-=.112*pulse(1.82,.67)
-   head.rotation.y+=.207*follow
+   gaze.value.set(.016+.035*glance,.058+.014*glance-.056*pulse(2.95,.32))
+   head.rotation.z-=.057*pulse(1.82,.67)
+   head.rotation.y+=.143*follow
    head.rotation.x+=.129*follow+.083*pulse(2.96,.39)-.045*pulse(4.86,.61)
   }
   breeze.value=simulation.update(t,dt,head.rotation.y+torso.rotation.y,turn,speed,storm.value)

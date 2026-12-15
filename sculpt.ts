@@ -25,9 +25,11 @@ export function batch(group:T.Group){
   if(!(o instanceof T.Mesh))continue
   const g=o.geometry as T.BufferGeometry
   o.updateMatrix();g.applyMatrix4(o.matrix);g.deleteAttribute('uv')
-  const colors=[]
-  for(let i=0;i<g.attributes.position.count;i++)colors.push(...o.material.color.toArray())
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  if(!g.hasAttribute('color')){
+   const colors=[]
+   for(let i=0;i<g.attributes.position.count;i++)colors.push(...o.material.color.toArray())
+   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  }
   parts.push(g);group.remove(o)
  }
  const merged=mergeGeometries(parts)

@@ -3,6 +3,47 @@ import {available,sites,rayPath,shells} from './story'
 export class Adventure{
  done:number[]=[]
  found:number[]=[]
+ medals:number[]=[]
+ // One optional three-stroke run per chapter. Only completed runs persist.
+ runs:number[]=[]
+ strokes={active:false,cycle:-1,position:0,hits:0,used:false,feedback:''}
+ get inTime(){return Math.abs(this.strokes.position-.5)<=.145}
+ paddleWindow(phase:number,available:boolean){
+  const r=this.strokes
+  if(!available||this.phase!=='roam'||this.runs.includes(this.done.length)){
+   r.active=false;r.hits=0;r.used=false;r.feedback=''
+   return
+  }
+  // Phase zero is the downward stroke. Centre that beat in the gold band.
+  const beat=phase/(2*Math.PI)+.5,cycle=Math.floor(beat)
+  r.position=beat-cycle
+  if(!r.active||cycle!==r.cycle){
+   if(!r.used||cycle!==r.cycle+1)r.hits=0
+   r.used=false;r.feedback='';r.cycle=cycle
+  }
+  r.active=true
+  if(!r.used&&r.position>.645&&r.hits){r.hits=0;r.feedback='Missed'}
+ }
+ paddle(helm:Helm){
+  const r=this.strokes
+  if(!r.active||r.used||this.phase!=='roam'||helm.swimmer)return
+  r.used=true
+  if(!this.inTime){
+   r.hits=0;r.feedback=r.position<.5?'Too early':'Too late'
+   return 'miss'
+  }
+  r.feedback='On beat'
+  if(++r.hits<3)return 'hit'
+  r.active=false
+  this.runs.push(this.done.length)
+  helm.wind=1
+  this.notice('Perfect rhythm · +30 points · Tailwind ready')
+  return 'win'
+ }
+ clean=true
+ get rated(){return [1,3,6,8,9,10].includes(this.task)}
+ get score(){return this.done.length*100+this.found.length*50+this.medals.length*75+this.runs.length*30}
+ get rank(){return this.score>=1700?'Master Wayfinder':this.score>=1050?'Wayfinder':this.score>=500?'Voyager':this.score>=200?'Sailor':'Deckhand'}
  task=-1
  phase='roam'
  line=0
@@ -37,7 +78,7 @@ export class Adventure{
     this.lane=Math.max(-1,Math.min(1,this.lane+(index-1)*.42))
    }else if(this.cue===1){
     if(index===1&&this.timer>=this.interval*.42){this.progress++;this.after()}
-    else this.notice('Wait for the shell to open')
+    else{this.clean=false;this.notice('Wait for the shell to open')}
    }else this.lane=index-1
    return
   }
@@ -46,8 +87,8 @@ export class Adventure{
    this.toastTime=0
    if(++this.progress===(this.task===1?3:this.rhythm.length))this.after()
   }else if(this.task===3){
-   this.progress=0;this.timer=0;this.notice('Listen once more')
-  }else this.notice('The knot is caught. Pull in the direction shown.')
+   this.clean=false;this.progress=0;this.timer=0;this.notice('Listen once more')
+  }else{this.clean=false;this.notice('The knot is caught. Pull in the direction shown.')}
  }
  release=false
  notice(text:string){
@@ -102,7 +143,8 @@ export class Adventure{
  engage(helm:Helm){
   const id=this.closest(helm)
   if(id<0||dist(helm,this.target(id))>sites[id].radius)return false
-  helm.path=[];helm.speed=helm.rudder=0
+  helm.path=[];helm.speed=helm.rudder=helm.burst=0
+  this.clean=true
   this.lane=this.strain=0;this.guard=this.companion
   this.task=id;this.progress=this.line=this.timer=0;this.phase='talk'
   this.toastTime=0
@@ -125,12 +167,14 @@ export class Adventure{
    if(this.window){
     this.progress++;this.pulse=1;this.timer=0;this.toastTime=0
     if(this.progress>=3)this.after()
-   }else this.notice('Wait for the pulse')
+   }else{this.clean=false;this.notice('Wait for the pulse')}
   }else if(this.phase==='after'&&++this.line>=sites[id].ending.length){
    this.timer=this.line=0
    if(id===7){this.phase='return';return}
+   const gold=this.rated&&this.clean
+   if(gold&&!this.medals.includes(id))this.medals.push(id)
    this.done.push(id);this.phase='roam';this.task=-1;this.progress=0
-   this.notice(id===0?'Open the map to choose your first rescue or drum circle.':id>=1&&id<=3?(this.active.includes(4)?'All three voices found. Meet Maui at the twin peaks.':'Open the map · '+this.active.length+' more voices to find'):id===4?(this.companion?'Maui is aboard. He can save one missed turn per encounter.':'Maui will guide the fleet home.'):sites[id].name+' · Complete')
+   this.notice(gold?'★ Flawless · +175 points · '+this.rank:id===0?'Open the map to choose your first rescue or drum circle.':id>=1&&id<=3?(this.active.includes(4)?'All three voices found. Meet Maui at the twin peaks.':'Open the map · '+this.active.length+' more voices to find'):id===4?(this.companion?'Maui is aboard. He can save one missed turn per encounter.':'Maui will guide the fleet home.'):sites[id].name+' · Complete')
   }
  }
  tick(dt:number,helm:Helm,held:boolean,turn=0){
@@ -149,6 +193,7 @@ export class Adventure{
     }else if(turn&&this.cue!==1)this.lane=Math.sign(turn)
     if(this.timer>=this.interval){
      const pass=this.task===10?Math.abs(this.lane)<.65:this.cue!==1&&this.lane===this.cue-1
+     if(!pass)this.clean=false
      if(pass||this.guard&&this.cue!==1){
       if(!pass){this.guard=false;this.notice('Maui steadies the canoe!')}
       this.progress++;this.beat=1
@@ -172,6 +217,7 @@ export class Adventure{
     if(this.window&&!before)this.beat=1
     if(this.timer>=this.period){
      this.timer=0
+     this.clean=false
      if(this.guard){this.guard=false;this.pulse=1;this.notice('Maui deflected the fire!')}
      else{this.progress=Math.max(0,this.progress-1);this.notice('Fire broke through!')}
     }
@@ -188,10 +234,10 @@ export class Adventure{
    }
   }
   if(!this.scene)shells.forEach((p,i)=>{
-   if(!this.found.includes(i)&&dist(p,helm)<3.6){this.found.push(i);this.notice('Shell song · '+this.found.length+' of 10')}
+   if(!this.found.includes(i)&&dist(p,helm)<3.6){this.found.push(i);helm.shells=this.found.length;helm.wind=1;this.notice('Shell '+helm.shells+'/10 · +50 points · Tailwind refilled')}
   })
  }
  snapshot(helm:Helm){
-  return {x:helm.x,z:helm.z,heading:helm.heading,done:this.done,found:this.found,total:this.total,companion:this.companion,escort:this.phase==='escort'?{lead:this.lead,progress:this.progress}:null}
+  return {x:helm.x,z:helm.z,heading:helm.heading,wind:helm.wind,runs:[...this.runs],medals:[...this.medals],done:this.done,found:this.found,total:this.total,companion:this.companion,escort:this.phase==='escort'?{lead:this.lead,progress:this.progress}:null}
  }
 }

@@ -55,7 +55,7 @@ export function controls(canvas:HTMLCanvasElement,action:(code:string)=>void){
   if(k==='Enter'&&e.target instanceof HTMLButtonElement)return
   if(k.startsWith('Arrow')||k==='Space')e.preventDefault()
   keys.add(k)
-  if(!e.repeat)action(({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',KeyA:'left',KeyW:'up',KeyD:'right',Digit1:'left',Digit2:'up',Digit3:'right',KeyM:'map',KeyE:'act',Space:'act',Escape:'back',KeyC:'camera',KeyH:'hud',KeyV:'deck',KeyF:'plot',Enter:'act',KeyR:'reset'} as Record<string,string>)[k]??'')
+  if(!e.repeat)action(({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',KeyA:'left',KeyW:'up',KeyD:'right',Digit1:'left',Digit2:'up',Digit3:'right',KeyQ:'boost',KeyM:'map',KeyE:'act',Space:'act',Escape:'back',KeyC:'camera',KeyH:'hud',KeyV:'deck',KeyF:'plot',Enter:'act',KeyR:'reset'} as Record<string,string>)[k]??'')
  }
  window.onkeyup=e=>keys.delete(e.code)
  const axis=(v=0)=>Math.abs(v)<.14?0:v
@@ -63,7 +63,7 @@ export function controls(canvas:HTMLCanvasElement,action:(code:string)=>void){
   const pad=Array.from(navigator.getGamepads?.()??[]).find(p=>p?.connected)
   const b=pad?.buttons.map(v=>v.pressed)??[]
   const push=(n:number,code:string)=>{if(b[n]&&!lastButtons[n])action(code)}
-  push(0,'act');push(1,'back');push(2,'plot');push(3,'map');push(9,'back');push(5,'camera');push(10,'deck');push(14,'left');push(15,'right');push(12,'up')
+  push(11,'boost');push(0,'act');push(1,'back');push(2,'plot');push(3,'map');push(9,'back');push(5,'camera');push(10,'deck');push(14,'left');push(15,'right');push(12,'up')
   lastButtons=b
   const key=(...names:string[])=>Number(names.some(n=>keys.has(n)))
   const turn=side+axis(pad?.axes[0])+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')+Number(!!b[15])-Number(!!b[14])

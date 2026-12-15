@@ -63,7 +63,7 @@ try{
   await page.locator('#places button').first().click()
   if(id===1)await page.click('#detour')
   await page.click('#plot')
-  if(id===1){await advance(1,true);assert.equal(await page.textContent('#log strong'),'A little life')}
+  if(id===1){await advance(1,true);assert.equal(await page.textContent('#log strong'),'Free the turtle')}
   let status=await advance(12)
   for(let i=0;i<120&&status.path;i++)status=await advance(20)
   assert(!status.path,JSON.stringify(status))

@@ -13,8 +13,15 @@ i{width:45px;height:1px;background:currentColor}
 h1{font:normal clamp(58px,8.9vw,164px)/1.06 Georgia,serif;letter-spacing:-.065em;margin:9px 0 12px -.04em}
 p{font-size:clamp(15px,1.32vw,22px);line-height:1.4;margin:0 0 36px}
 #play{display:flex;align-items:center;justify-content:center;gap:14px;background:#ffda84;color:#103846;width:auto;height:60px;padding:0 40px;border-radius:60px;border:1px solid #fff1bc;box-shadow:0 5px 24px #002d4533;font-size:18px}
-#play:hover{background:#ffe8ae}footer{bottom:5%;left:7%;justify-content:flex-start;gap:26px;font-size:14px;text-shadow:0 1px 5px #003144}
-kbd{border:1px solid #fff9;border-radius:7px;padding:3px 7px;font:18px Arial;background:#00334444}kbd+kbd{margin-left:-7px}
+footer{bottom:5%;left:7%;justify-content:flex-start;gap:26px;font-size:14px;text-shadow:0 1px 5px #003144}
+footer{gap:clamp(12px,2vw,30px);font:clamp(11px,1vw,15px) var(--carved);letter-spacing:.04em;text-shadow:0 2px 4px #001621,0 0 9px #001621}
+footer span{gap:8px}
+footer kbd{width:clamp(33px,3.1vw,44px);aspect-ratio:1;border-radius:50%;font:18px/1 var(--carved);text-shadow:none}
+kbd+kbd{margin-left:-4px}
+kbd svg{width:66%;height:66%}
+kbd[aria-label="Left arrow"] svg{transform:rotate(-90deg)}
+kbd[aria-label="Right arrow"] svg{transform:rotate(90deg)}
+kbd[aria-label="Down arrow"] svg{transform:rotate(180deg)}
 #hud{position:absolute;top:5%;left:50%;transform:translateX(-50%);text-align:center;background:#07384d99;backdrop-filter:blur(8px);padding:12px 22px;border-radius:16px;font-size:13px}
 #hud b{font-size:11px;letter-spacing:.15em;text-transform:uppercase}#track{height:4px;background:#fff4;margin:8px auto;width:16vw;border-radius:4px}#track div{background:#ffda84;height:100%}
 aside{bottom:5%;gap:10px}aside button{width:58px;height:58px;font-size:26px}aside button:nth-child(3){margin-left:auto}
@@ -28,13 +35,10 @@ aside{bottom:5%;gap:10px}aside button{width:58px;height:58px;font-size:26px}asid
 @media(pointer:coarse){.portrait #hud{bottom:16%}}
 @media(max-width:650px){.portrait #hud{padding:7px 11px;font-size:11px}.portrait #hud b{display:none}}
 #camera[aria-pressed=true]{background:#ffda84;color:#103846}
-#watch,#leave{width:auto;border-radius:2em;font-size:14px;padding:0 18px}
-#watch{display:flex;align-items:center;gap:14px;margin-top:12px}
-#watch span{color:#ffda84;font-size:12px}
+#leave{width:auto;border-radius:2em;font-size:14px;padding:0 18px}
 #leave{position:absolute;bottom:5%;right:4%}
 .showing header{display:none}
-@media(max-height:520px){#play{padding:0 22px;width:145px}#watch{position:absolute;bottom:0;left:158px;white-space:nowrap;height:45px}}
-@media(max-height:520px) and (max-width:410px){#watch{position:static;height:36px;margin-top:7px}}
+@media(max-height:520px){#play{padding:0 22px;width:145px}}
 main p{max-width:360px}
 #story{position:absolute;inset:0;display:grid;place-content:center;justify-items:stretch;background:linear-gradient(#061b2ac2,#031720ed);padding:4vh 5vw;overflow:auto}
 #story>*{width:min(480px,90vw)}
@@ -66,15 +70,15 @@ blockquote{margin:0 0 14px;font:italic 19px/1.38 Georgia;color:#fff3d2}
 @media(pointer:coarse),(max-width:700px){#exchange{bottom:calc(5% + 70px);padding:7px 14px 9px}}
 .clean #exchange{display:none}
 body>canvas{cursor:grab}body>canvas:active{cursor:grabbing}
-#restart,#orders button,#plot,#places button{width:auto;border-radius:28px;font-size:14px;padding:0 21px}
-#restart{margin-top:9px}
-#voyage{position:absolute;inset:0;pointer-events:none}
+#orders button,#plot,#places button{width:auto;border-radius:28px;font-size:14px;padding:0 21px}
+/* Align the mission panel to the outer gold rim of the chart. */
+#voyage{--chart-top:4vh;--chart-rim:4px;position:absolute;inset:0;pointer-events:none}
 #voyage button,#stick{pointer-events:auto}
-#radarButton{position:absolute;left:3vw;top:4vh;width:136px;height:136px;padding:0;background:#052738d9;border:2px solid #edcf90;box-shadow:0 0 0 4px #052b39a6,0 6px 28px #00212d66}
+#radarButton{position:absolute;left:3vw;top:var(--chart-top);width:136px;height:136px;padding:0;background:#052738d9;border:2px solid #edcf90;box-shadow:0 0 0 4px #052b39a6,0 6px 28px #00212d66}
 #radar,#atlas{position:static;inset:auto;display:block;z-index:auto}
 #radar{width:100%;height:100%;border-radius:100%}
 #radarButton span{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;border-radius:20px;background:#073346;padding:6px 12px;font:600 11px Arial;color:#ffe0a2}
-#log{position:absolute;left:calc(3vw + 153px);top:5vh;max-width:36vw;padding:12px 18px;background:linear-gradient(105deg,#031f31d9,#00273899);border-left:2px solid #ffda84;border-radius:3px 16px 16px 3px;box-shadow:0 7px 26px #00263822}
+#log{position:absolute;left:calc(3vw + 153px);top:calc(var(--chart-top) - var(--chart-rim));max-width:36vw;padding:12px 18px;background:linear-gradient(105deg,#031f31d9,#00273899);border-left:2px solid #ffda84;border-radius:3px 16px 16px 3px;box-shadow:0 7px 26px #00263822}
 #log strong{display:block;font:500 clamp(18px,1.7vw,27px) Georgia;margin:4px 0}
 #log small,#sceneTitle small,#chart small{font:600 10px Arial;letter-spacing:.2em;color:#ffdc98}
 #log output,#course,#lesson,#route span{font:13px/1.45 Arial;color:#ddf5f6}
@@ -128,7 +132,7 @@ body>canvas{cursor:grab}body>canvas:active{cursor:grabbing}
  #chart{padding:2vh 3vw}#places{gap:5px}
 }
 @media(max-height:510px){
- #log{top:4vh;left:calc(3vw + 95px);right:auto;max-width:38vw}
+ #log{top:calc(var(--chart-top) - var(--chart-rim));left:calc(3vw + 95px);right:auto;max-width:38vw}
  #stick{width:80px;height:80px}
  #radarButton{width:76px;height:76px}
  .cinematic #exchange,#exchange{bottom:18vh;max-width:53vw}
@@ -139,12 +143,7 @@ body>canvas{cursor:grab}body>canvas:active{cursor:grabbing}
 }
 #sceneTitle{top:4%;animation:fadeTitle 3.8s both}
 @keyframes fadeTitle{0%{opacity:0;transform:translate(-50%,8px)}20%,74%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
-#meter{position:absolute;left:50%;transform:translateX(-50%);bottom:15vh;width:min(45vw,320px);height:12px;border-radius:18px;background:linear-gradient(90deg,#001e33cf 48%,#ffca5688 48% 93%,#001e33cf 93%);box-shadow:0 0 0 1px #ffefc499,0 4px 18px #051c32}
-#meter i{display:block;background:#fbffff;height:100%;border-radius:12px;box-shadow:0 0 14px #fff}
-#meter.ember{background:#001e33cf}#meter.ember i{background:#ffae37}
 #orders #act.pulse{background:#fffce4;box-shadow:0 0 30px #ffdf71}
-@media(max-width:680px){#meter{bottom:calc(6vh + 173px);width:68vw}}
-@media(max-height:510px){#meter{bottom:21vh;width:44vw}}
 #pattern{position:absolute;bottom:13vh;left:50%;transform:translateX(-50%);text-align:center;pointer-events:auto}
 #keys{display:flex;gap:10px}
 #keys button{width:clamp(72px,10vw,110px);height:48px;border-radius:25px;font-size:15px;background:#052e43de;border-color:#ffe7b887}
@@ -161,14 +160,13 @@ body>canvas{cursor:grab}body>canvas:active{cursor:grabbing}
 #chart{background:radial-gradient(ellipse at 32% 10%,#154f5ffd,#031724fd)}
 @media(max-width:680px){.cinematic #sceneTitle{top:11vh}}
 @media(max-height:510px){.cinematic #sceneTitle{top:2vh}}
-@media(max-width:530px){main{max-width:86vw}#watch,#restart{height:39px;padding:0 14px;font-size:13px}#play{max-width:86vw}}
-@media(max-height:520px){#restart{display:flex;align-items:center;height:34px;margin-top:7px}#watch{top:auto;bottom:42px;left:156px}#play{width:max-content;max-width:225px}main{top:50%}main:has(#restart[hidden]) #watch{bottom:0;left:158px}#restart:not([hidden])+#watch{bottom:0;height:34px;font-size:12px}}
+@media(max-width:530px){main{max-width:86vw}#play{max-width:86vw}}
+@media(max-height:520px){#play{width:max-content;max-width:225px}main{top:50%}}
 #deck[aria-pressed=true]{background:#fcd798;color:#122f41}
 @media(max-width:930px){#actions{gap:5px}#actions button{width:35px;height:35px}}
 @media(max-width:750px){.playing #full{display:none}}
-.detail{display:flex;align-items:center;gap:10px;font:600 13px system-ui;margin-top:14px;color:#fbe5ae}.detail select{background:#0b2636;color:#fff;border:1px solid #ffdd9255;border-radius:16px;padding:4px 12px;font:inherit}@media(max-height:500px){.detail{position:fixed;bottom:10px;right:18px}}
 #radarButton,#radar{border-radius:14px}
-#radarButton{background:#083446}
+#radarButton{background:#083446;transition:filter .2s,box-shadow .2s}
 #choices{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap}
 #places button[aria-pressed=true]{border-color:#ffda84;color:#ffda84;background:#0b3040}
 #detour{width:auto;height:32px;padding:0 16px;border-radius:18px;color:#abffff;border-color:#7fdcd5;font:600 12px Arial}
@@ -178,10 +176,338 @@ body>canvas{cursor:grab}body>canvas:active{cursor:grabbing}
 #chart #mapBox{min-width:0}
 @media(max-height:510px){#chart{grid-template-columns:minmax(0,1fr) 36%;grid-template-rows:auto minmax(0,1fr) auto}#choices{align-content:center}#route{flex-wrap:wrap}#chart #plot{height:35px}#route span{max-width:32vw}#choices{overflow:auto}}
 @media(max-width:680px){#choices,#places{gap:4px}#places button,#detour{font-size:11px;padding:0 8px;height:29px}#route{min-height:66px}}
-#pattern.trial{bottom:11vh}
-#pattern.trial #notes{margin:0 auto 10px;padding:7px 14px;border-radius:20px;width:max-content;max-width:90vw;background:#042439e6;color:#ffe1a2;font:600 14px/1.3 Arial;letter-spacing:.04em;white-space:normal}
-#pattern.trial #keys{justify-content:center}
-#pattern.trial #keys button{font-size:24px;height:42px}
-@media(min-width:900px){#pattern.trial{left:3vw;bottom:5vh;transform:none}#pattern.trial #keys button{width:68px}#pattern.trial #notes{font-size:13px}}
-@media(max-width:680px){#pattern.trial{bottom:12vh}.cinematic:has(#pattern.trial) #lesson{bottom:3vh}}
-@media(max-height:510px){#pattern.trial{bottom:18vh}#pattern.trial #keys button{height:32px}}
+
+#honors{margin-top:6px;color:#94f6df;font:600 12px/1.4 Arial;letter-spacing:.035em}
+@media(max-width:680px),(max-height:510px){
+ #honors{font-size:10px;margin-top:3px}
+ body.playing:not(.cinematic) #lesson{bottom:calc(6vh + 147px)}
+}
+/* Voyage lettering and woven trim */
+@font-face{font-family:Motunui;src:url('./motunui.woff2') format('woff2');font-display:swap}
+:root{--carved:Motunui,Georgia,serif;--shell:#fff2cf;--sea:#083946;--sun:#ffda91;--braid:url('./weave.svg');--ink:#032736}
+body{font-family:"Trebuchet MS",system-ui,sans-serif;color:var(--shell)}
+#shade{background:linear-gradient(90deg,#001f30ba,transparent 65%),linear-gradient(0deg,#01273699,transparent 24%)}
+h1,h2,#sceneTitle h2,#chart h2,#log strong,#route b,#exchange b{
+ font-family:var(--carved);font-weight:400;letter-spacing:.015em;line-height:1.15
+}
+h1{
+ width:max-content;font-size:min(7.6vw,13vh,135px);margin:8px 0 14px -.04em;
+ background:linear-gradient(#fff9db 14%,#bdfff4 50%,#41d6df 86%);background-clip:text;color:transparent;
+ text-shadow:none;filter:drop-shadow(0 3px #05546b) drop-shadow(0 5px 8px #00192588)
+}
+main small,#caption small,#sceneTitle small{color:var(--sun);letter-spacing:.26em}
+main p{max-width:min(86vw,26em);text-shadow:0 1px 5px var(--ink);margin-bottom:24px}
+.ornament{width:200px;height:17px;color:transparent;background:var(--braid) center/auto 100%;position:relative;margin:0 0 22px}
+.ornament i{display:none}
+.ornament:before{content:"";position:absolute;inset:-16px;background:url('./bloom.svg') center/contain no-repeat;filter:drop-shadow(0 3px 3px #011d2b66)}
+button:focus-visible,select:focus-visible{outline:3px solid #fff7c5;outline-offset:3px}
+#play,#advance,#plot,#orders #act,#keys .hit{
+ background:linear-gradient(#e96949,#ae3024);border:1px solid var(--sun);color:var(--shell);
+ text-shadow:0 1px 2px #662326;box-shadow:inset 0 0 0 3px #84272288,0 3px #642020,0 5px 14px #001c2955
+}
+#play,#advance,#plot,#orders button,#detour,#places button,#leave,#radarButton span,#keys button{
+ font-family:var(--carved);font-weight:400;letter-spacing:.025em;border-radius:10px 4px 10px 4px
+}
+#play{font-size:clamp(15px,1.55vw,23px);background:var(--braid) bottom/auto 11px repeat-x,linear-gradient(#ef7952,#ae3024);padding-bottom:8px}
+#play:hover,#play:focus-visible{
+ background:var(--braid) bottom/auto 11px repeat-x,linear-gradient(#bf4229,#90251b);
+ border-color:var(--shell);box-shadow:inset 0 0 0 3px #ffb65c55,0 3px #642020,0 5px 16px #001c2977
+}
+#advance:hover,#plot:hover,#orders button:hover{filter:brightness(1.16)}
+#actions button,#closeChart,#stick,#keys button{
+ background:radial-gradient(ellipse at 45% 25%,#176270ed,#052534eb 74%);border:1px solid #ffdf9f;
+ box-shadow:inset 0 0 0 3px #083341, inset 0 0 0 4px #e9bf786e,0 2px 6px #001c2999;color:var(--shell)
+}
+#actions button:hover,#actions button[aria-pressed=true]:is(#deck,#camera){background:var(--sun);color:var(--ink)}
+#leave,#orders #sailTo,#orders #alt,#places button,#detour{
+ background:#052b3be8;color:var(--shell);border:1px solid #e9bf78b3
+}
+#stick{background:repeating-conic-gradient(#ffdf9f88 0deg 1deg,transparent 1deg 15deg),#062f4080}
+#stick i{background:url('./curl.svg') center/85% no-repeat,radial-gradient(#fff7ce,#ecac59);border-color:var(--shell)}
+#stick:before,#stick:after{color:var(--sun)}
+#log,#exchange,#caption,#lesson{background:linear-gradient(115deg,#032736f7,#063d4beb);border-radius:5px 14px;border-left:2px solid var(--sun)}
+#log,#caption,#exchange{background:var(--braid) left bottom/auto 8px repeat-x,linear-gradient(115deg,#032736f7,#063d4beb);padding-bottom:18px}
+#log strong{color:var(--shell);font-size:clamp(16px,1.46vw,24px)}
+#exchange b{color:var(--sun);font-size:15px;line-height:1.6}
+#log output,#lesson,#course,#honors,#route span{font-family:"Trebuchet MS",system-ui,sans-serif}
+#radarButton{box-shadow:0 0 0 3px #842722,0 0 0 var(--chart-rim) var(--sun),0 6px 22px #00212d88}
+#radarButton span{border:1px solid #ffce86}
+#chart{background:var(--braid) top/auto 1.6vh repeat-x,var(--braid) bottom/auto 1.6vh repeat-x,radial-gradient(ellipse at top,#105763,#021c29)}
+#chart h2,#sceneTitle h2,h2{font-size:clamp(21px,2.75vw,39px)}
+#route b{font-size:clamp(14px,1.35vw,21px)}
+#places button[aria-pressed=true],#detour[aria-pressed=true]{background:#a63729;color:var(--shell)}
+#atlas{outline:2px solid #ecc98a99}
+@media(max-aspect-ratio:4/5){
+ h1{font-size:10.8vw}
+ #shade{background:linear-gradient(#002233ad,#00223366 49%,transparent 78%)}
+}
+@media(max-width:870px){
+ #log{padding-bottom:14px}
+ #log strong{font-size:14px}
+ #places button,#detour{font-size:11px}
+ #chart h2{font-size:19px}
+ #log small{letter-spacing:.08em}
+}
+@media(max-height:520px){
+ main p{font-size:13px;margin-bottom:10px;max-width:55vw}
+ #play{font-size:12px;white-space:nowrap;padding-inline:13px}
+ #chart h2{font-size:17px}
+ #log{padding:6px 9px 13px}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+@media(max-height:520px){
+ main{width:86vw}
+ main #play{display:inline-flex;vertical-align:middle;margin:7px 8px 0 0}
+ main p{margin:0}
+}
+@media(max-height:520px) and (max-width:620px){
+ main{max-height:79vh;top:56%;overflow-y:auto;touch-action:pan-y}
+ main p{max-width:81vw}
+ main small{font-size:9px}
+}
+@media(max-height:700px) and (min-height:521px) and (min-width:680px){
+ main{top:46%}
+ .ornament{display:none}
+ main p{margin-bottom:12px}
+ #play{height:40px;font-size:14px}
+ footer{bottom:3%}
+}
+@media(max-width:420px){
+ #play{padding-inline:16px}
+}
+/* Keep chart coordinates stable when selecting a landmark without a shell route. */
+#detour[hidden]{display:block!important;visibility:hidden}
+#detour{min-width:9em}
+@media(max-width:680px) and (orientation:portrait){
+ #choices{flex-direction:column}
+ #route{min-height:76px}
+ #plot{padding-inline:14px}
+}
+/* Carved navigation medallions */
+:root{--gold:#ffda88;--coral:#ff8058;--foam:#64ebda}
+#actions button,#closeChart{width:50px;height:50px}
+#actions button,#closeChart,footer kbd{
+ padding:0;display:grid;place-items:center;
+ color:var(--shell);border:1px solid #ffdb9d;
+ background:radial-gradient(circle,#114e5c 12%,#052f3c 57%,#f5b960 58% 60%,transparent 61%),repeating-conic-gradient(#71302a 0 8deg,#cb553a 8deg 16deg);
+ box-shadow:0 2px 0 #602b23,0 3px 10px #001b2999
+}
+#actions svg,#closeChart svg{width:64%;height:64%;stroke:none;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#actions button:hover,#actions button:is(#camera,#deck)[aria-pressed=true],#closeChart:hover{
+ color:var(--ink);--gold:#0b5964;--foam:#037477;--coral:#b43222;
+ background:radial-gradient(circle,#fff3bb,#ffce78 58%,#99462e 59% 64%,#ffc872 65%)
+}
+:fullscreen #tip{transform:rotate(180deg);transform-origin:10px 10px}
+#play{--coral:#8c3024;--foam:#fff2d5;gap:9px}
+#orders #sailTo:before,#plot:before{
+ content:"";display:inline-block;vertical-align:middle;margin:-.1em .5em 0 0;width:1.5em;height:1.5em;
+ background:currentColor;mask:url('./compass.svg') center/contain no-repeat
+}
+#orders #act.pulse{color:var(--ink);text-shadow:none}
+@media(max-width:930px),(max-height:510px){
+ #actions button,#closeChart{width:38px;height:38px}
+ #actions svg,#closeChart svg{width:68%;height:68%}
+ #play svg{width:20px}
+}
+@media(max-width:680px){#plot:before{display:none}}
+@media(max-width:365px){#actions button{width:34px;height:34px}}
+/* Fleet portrait and countdown share the sailing log's existing footprint. */
+#log.mission{
+ min-width:min(278px,35vw);max-width:min(370px,36vw);
+ background:var(--braid) bottom/auto 8px repeat-x,radial-gradient(ellipse at top left,#164e55,#042a38 78%);
+ border:1px solid #f7c780b3;border-radius:6px 18px 6px 18px;
+ box-shadow:0 4px 16px #00172750,inset 0 0 0 3px #08202d80
+}
+#log.attacking{background:var(--braid) bottom/auto 8px repeat-x,linear-gradient(120deg,#63261f,#301e28 75%);border-color:#ff995c}
+.mission .objective{position:relative;padding:3px 0 8px 57px;min-height:56px;margin-bottom:6px;border-bottom:1px solid #ffda883f}
+.mission .objective:before{content:"";position:absolute;left:-4px;top:-2px;width:52px;aspect-ratio:1;background:var(--badge) center/70% no-repeat,radial-gradient(circle,#0a3947 60%,var(--accent) 61% 63%,#6d2919 64%);border-radius:50%;filter:drop-shadow(0 2px 3px #031724)}
+#log.mission small{display:block;font-size:10px;letter-spacing:.12em;color:var(--accent)}
+#log.mission strong{margin:5px 0 0;font-size:clamp(15px,1.35vw,20px)}
+#log.mission output{display:block}
+#log.mission #course{font-weight:bold;color:var(--accent);margin:3px 0}
+#log.mission #honors{border-top:1px solid #85e5dd42;padding-top:5px;font-variant-numeric:tabular-nums}
+#raidClock{height:5px;border-radius:6px;background:#180f15;margin-top:7px;overflow:hidden}
+#raidClock span{display:block;height:100%;background:linear-gradient(90deg,#f34624,#ffdd85);transform-origin:left;transform:scaleX(var(--time-left))}
+@media(max-width:930px),(max-height:510px){
+ #log.mission{padding:8px 11px 14px;max-width:39vw;min-width:0;text-align:left}
+ #log.mission small{font-size:9px;letter-spacing:.05em}
+ #log.mission strong{font-size:14px}
+ .mission .objective{min-height:40px;padding:0 0 6px 44px;margin-bottom:4px}
+ .mission .objective:before{width:40px;top:-3px}
+}
+@media(max-width:680px) and (min-height:511px){#log.mission{max-width:64vw;top:calc(4vh + 56px)}}
+@media(max-height:510px){#log.mission{max-width:36vw}#log.mission output,#log.mission #course{font-size:11px}}
+/* Rescue cord and the same compass arrows as the keyboard guide. */
+#keys button{display:flex;align-items:center;justify-content:center;gap:5px}
+#keys svg{width:26px;height:26px;pointer-events:none;flex-shrink:0}
+#keys button span{font-size:11px;pointer-events:none}
+#pattern.rescue{
+ bottom:max(4vh,12px);border-radius:22px 6px;padding:12px 22px 17px;
+ background:var(--braid) bottom/auto 7px repeat-x,linear-gradient(140deg,#104855f7,#042534f7);
+ border:1px solid #ffda88b0;box-shadow:0 8px 28px #001a2880,inset 0 0 0 3px #01203073
+}
+#knots{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--gold);font:600 11px/1.2 "Trebuchet MS",sans-serif;letter-spacing:.07em;text-transform:uppercase}
+#knots span,#knots b{flex:1;text-align:left;white-space:nowrap}
+#knots b{text-align:right;color:var(--gold)}
+#knots div{display:flex;gap:16px;align-items:center;background:linear-gradient(#e7aa64,#e7aa64) center/100% 2px no-repeat}
+#knots i{width:11px;height:11px;border-radius:50%;border:2px solid #f6c481;background:#913f24;box-shadow:inset 0 0 0 1px #411f14}
+#knots i.loose{background:#87f4dc;border-color:#87f4dc;box-shadow:0 0 8px #7aecd97d}
+#pattern.rescue #notes{font:18px/1.2 var(--carved);color:var(--shell);letter-spacing:.04em;margin:6px 0 10px}
+#pattern.rescue #keys{justify-content:center;gap:22px}
+#interaction #keys button{
+ width:clamp(50px,8vh,64px);height:auto;aspect-ratio:1;padding:0;border-radius:50%;
+ border:1px solid #e4b478;background:radial-gradient(circle,#144d5c,#052b3b 60%,#e6ac58 61% 63%,transparent 64%),repeating-conic-gradient(#672929 0 8deg,#b65236 8deg 16deg);
+ box-shadow:0 3px #021d27
+}
+#pattern.rescue #keys span{display:none}
+#interaction #keys svg{width:66%;height:66%}
+#interaction #keys button.hit{
+ --gold:#ffda88;--foam:#fff0b8;transform:translateY(-2px);
+ background:radial-gradient(circle,#f26d3f,#aa2c19 59%,#ffdf98 60% 64%,transparent 65%),repeating-conic-gradient(#b74222 0 8deg,#ffac55 8deg 16deg);
+ border-color:#fff4bc;box-shadow:0 0 0 2px #ffd887,0 0 18px #ffa94799
+}
+#interaction #keys button:active{transform:scale(.92)}
+@media(max-height:540px){
+ #pattern.rescue{bottom:6px;padding:6px 16px 11px}
+ #pattern.rescue #notes{font-size:14px;margin:3px 0 5px}
+ #interaction #keys button{width:42px}
+ #knots{font-size:10px}
+}
+/* Shared chapter emblems and interactive challenge panels */
+body[data-encounter="8"]{--badge:url('./raider-mask.svg')!important}
+#log.pirates .objective:before,body[data-encounter="8"] .badge{background:var(--badge) center/contain no-repeat}
+.badge{width:44px;aspect-ratio:1;flex:none;border-radius:50%;background:var(--badge) center/68% no-repeat,radial-gradient(circle,#0b3541 58%,var(--accent) 60% 62%,#852e1b 64%);box-shadow:0 2px 6px #00152180}
+#sceneTitle{display:grid;grid-template-columns:auto 1fr;gap:2px 13px;text-align:left;align-items:center;width:max-content;max-width:74vw;padding:10px 22px 10px 12px;border-radius:32px 8px 28px 32px;background:linear-gradient(115deg,#052435f5,#052435b5);border:1px solid #ffe09980}
+#sceneTitle .badge{grid-row:span 2;width:48px}
+#sceneTitle small{color:var(--accent);font-size:10px;letter-spacing:.13em}
+#sceneTitle h2{margin:0;font-size:clamp(17px,2vw,28px)}
+.cinematic #exchange{background:var(--braid) bottom/auto 7px repeat-x,linear-gradient(120deg,#052332f7,#0a3949ef);border:1px solid #ffda8877;border-radius:18px 5px;padding:10px 24px 17px}
+#exchange b{color:var(--accent);letter-spacing:.1em}
+#interaction.active{
+ position:absolute;bottom:max(3.5vh,12px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;
+ width:min(348px,94vw);padding:13px 19px 19px;pointer-events:auto;
+ background:var(--braid) bottom/auto 7px repeat-x,linear-gradient(140deg,#104855fa,#042534fa);
+ border:1px solid #ffda88ba;border-radius:22px 6px;box-shadow:0 7px 24px #001a2866,inset 0 0 0 3px #01203073
+}
+#interaction.active :is(#pattern,#orders){position:static;transform:none}
+#interaction.active #orders{flex-direction:row;justify-content:center;flex-wrap:wrap}
+#interaction.active #sailTo{display:none}
+#interaction.active #orders button{margin-top:11px;min-height:43px;height:auto;padding:10px 16px}
+#interaction.active #orders #act.pulse{color:#381f0f;background:linear-gradient(#fff4c1,#ffad43);box-shadow:0 0 19px #ffb03999;text-shadow:none}
+#challenge{display:flex;gap:12px;align-items:center;text-align:left}
+#challenge .badge{width:42px}
+#stage,#feedback,#lives{font:600 12px/1.35 "Trebuchet MS",system-ui,sans-serif}
+#stage{letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-variant-numeric:tabular-nums;font-size:11px}
+#cue{font:17px/1.2 var(--carved);margin-top:3px}
+#lives{margin-left:auto;color:#ff9c79;font-size:17px;letter-spacing:2px;white-space:nowrap}
+#feedback:not(:empty){color:#dcf8f5;margin-top:8px}
+#interaction.active #keys{justify-content:space-evenly;margin-top:12px;gap:5px}
+#interaction.active:not(.drumming) #keys span{display:none}
+#interaction.drumming #keys button{flex-direction:column;gap:1px;width:62px}
+#interaction.drumming #keys svg{width:47%;height:47%}
+#sequence{display:flex;justify-content:center;gap:5px;margin-top:9px}
+#sequence span{width:18%;padding:5px 0;border:1px solid #ffda8870;background:#052535;color:#ffebc6;border-radius:5px;font:bold 13px/1.2 "Trebuchet MS",sans-serif}
+#sequence span.sounded{background:var(--gold);color:var(--ink)}
+#sequence span.played{color:var(--foam);border-color:var(--foam)}
+#balance,#meter{position:relative;margin-top:10px;height:8px;background:#021e2b;border-radius:10px;box-shadow:0 0 0 1px #ffefc45e}
+#meter i{display:block;background:linear-gradient(90deg,#e3683f,var(--accent));height:100%;border-radius:9px}
+#meter.fire{height:12px;background:linear-gradient(90deg,#021e2b 48%,#e19a30 48% 93%,#021e2b 93%)}
+#meter.fire i{background:transparent;position:relative}
+#meter.fire i:after,#balance i{content:"";position:absolute;right:0;top:50%;transform:translate(50%,-50%) rotate(45deg);width:12px;height:12px;border:1px solid #092733;background:#fffae0;box-shadow:0 0 9px #ffde87}
+#balance{height:13px;background:linear-gradient(90deg,#922f1c 27.6%,#168b99 27.6% 72.4%,#922f1c 72.4%)}
+#balance i{right:auto;transform:translate(-50%,-50%) rotate(45deg)}
+#interaction.choice{width:min(408px,94vw)}
+#interaction.choice #orders button{flex:1;padding-inline:8px;font-size:12px}
+.deciding #exchange{bottom:calc(max(3.5vh,12px) + 200px)}
+@media(min-width:900px){
+ #interaction.active:not(.choice){left:3vw;transform:none;width:min(330px,35vw)}
+}
+@media(max-width:680px){
+ #sceneTitle{max-width:91vw;top:12vh}
+ #sceneTitle small{font-size:9px}
+ #sceneTitle .badge{width:38px}
+ .cinematic #exchange{max-width:90vw;bottom:calc(5vh + 66px)}
+ .deciding #exchange{bottom:calc(4vh + 212px)}
+ #interaction.active{padding:10px 14px 16px}
+ #interaction.choice #orders button{font-size:11px}
+ #cue{font-size:15px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #sceneTitle{max-width:65vw;padding:4px 12px 4px 5px;top:3vh}
+ #sceneTitle .badge{width:32px}
+ #sceneTitle h2{font-size:15px}
+ #sceneTitle small{font-size:8px}
+ #interaction.active{left:2vw;transform:none;bottom:2vh;width:min(290px,47vw);padding:8px 12px 13px}
+ #interaction.active #orders button{margin-top:6px;min-height:34px;padding:6px 12px;font-size:11px}
+ #interaction.active #keys{margin-top:7px}
+ #interaction.drumming #keys button{width:47px}
+ #challenge{gap:7px}
+ #challenge .badge{width:32px}
+ #stage,#feedback{font-size:10px}
+ #lives{font-size:13px}
+ #cue{font-size:14px}
+ .cinematic #exchange{max-width:62vw;bottom:18vh;padding:6px 14px 12px;font-size:14px}
+ .deciding #exchange{left:auto;transform:none;right:2vw;bottom:5vh;max-width:45vw}
+}
+
+/* Sailing guidance sits below the top-right controls. */
+#steering{
+ position:absolute;right:4vw;top:calc(4vh + 62px);display:flex;align-items:center;
+ gap:9px;padding:6px 16px 6px 7px;border:1px solid #efbd72;border-radius:24px;
+ background:linear-gradient(110deg,#104954,#032534);color:var(--shell);
+ box-shadow:0 3px 10px #00162459;font:700 15px/1.2 "Trebuchet MS",system-ui,sans-serif
+}
+#steering svg{width:32px;height:32px;filter:drop-shadow(0 1px 2px #001926)}
+#steering[data-turn=left] svg{transform:rotate(-90deg)}
+#steering[data-turn=right] svg{transform:rotate(90deg)}
+#steering[data-turn=shore] svg,#course:empty{display:none}
+#steering[data-turn=shore]{padding:10px 14px;color:#ffca87}
+#honors,#honors span{display:flex;align-items:center}
+#honors{gap:6px 16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#honors span{gap:5px;color:#c5e3e2}
+#honors b{color:var(--shell)}
+#honors svg{width:23px;height:23px;filter:drop-shadow(0 1px 2px #001922)}
+@media(max-width:930px),(max-height:510px){
+ #steering{top:calc(4vh + 47px);font-size:13px;padding:4px 11px 4px 5px;gap:6px}
+ #steering svg{width:25px;height:25px}
+ #honors{gap:3px 10px;font-size:11px}
+ #honors span{gap:3px}
+ #honors svg{width:18px;height:18px}
+}
+@media(max-width:680px) and (min-height:511px){
+ #steering:not([hidden]) + #log{top:calc(4vh + 94px)}
+ #steering{right:3vw}
+}
+@media(max-width:540px) and (max-height:510px){
+ #steering{max-width:34vw;font-size:11px}
+}
+
+/* Keep the face clear while the navigator camera follows a turn. */
+@media (min-width:681px) and (max-width:1390px) and (min-height:511px){
+ body:has(#camera[aria-pressed=true]) #voyage #log.mission{
+  left:3vw;top:calc(4vh + 168px);min-width:0;max-width:min(29vw,310px);
+  padding:8px 12px 14px
+ }
+}
+@media (min-width:681px) and (max-width:950px) and (min-height:511px){
+ body:has(#camera[aria-pressed=true]) #voyage #log.mission{top:calc(4vh + 126px)}
+ body:has(#camera[aria-pressed=true]) #radarButton{width:92px;height:92px}
+}
+
+/* The marker follows the paddle phase. One gold window per stroke. */
+#orders #beatPaddle{
+ width:185px;height:auto;padding:9px 14px 13px;border:1px solid #f5c67e;
+ border-radius:16px 5px;background:var(--braid) bottom/auto 6px repeat-x,linear-gradient(145deg,#104a55,#032632);
+ color:#fff1cc;box-shadow:0 4px 16px #00263677;text-shadow:none;transition:box-shadow .1s
+}
+#beatPaddle span{display:flex;justify-content:space-between;align-items:center}
+#beatPaddle b{font:14px var(--carved)}
+#beatPaddle em{font:bold 12px Arial;border-radius:5px;border:1px solid #ffe6a4;padding:1px 5px}
+#beatPaddle i{display:block;width:100%;position:relative;margin:9px 0 7px;height:8px;border-radius:6px;background:linear-gradient(to right,#418080 35.5%,#ffcb62 35.5% 64.5%,#418080 64.5%)}
+#beatPaddle u{position:absolute;left:var(--beat);top:50%;width:8px;height:16px;border-radius:50%;transform:translate(-50%,-50%);background:white;box-shadow:0 0 0 2px #042638}
+#beatPaddle small{font:600 11px system-ui;letter-spacing:normal;white-space:nowrap;color:#c2eee4}
+#beatPaddle strong{font:14px Arial;color:#ffda84;letter-spacing:1px}
+#orders #beatPaddle.ready{box-shadow:0 0 12px #ffc45ea8,inset 0 0 0 2px #ffda84}
+#beatPaddle.ready b{color:#ffda84}
+@media (pointer:coarse){#beatPaddle em{display:none}}
+@media (max-width:480px){#orders #beatPaddle{width:166px;padding-inline:9px}}

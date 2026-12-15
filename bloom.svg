@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs>
+<linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff8791"/><stop offset=".47" stop-color="#f93861"/><stop offset="1" stop-color="#931031"/></linearGradient>
+<g id="petal"><path fill="url(#red)" stroke="#bb1a40" d="M50 52Q16 28 32 11Q37 4 44 6Q52 0 61 7Q71 7 72 21Q73 37 50 52"/><path fill="#ffbbbb" opacity=".55" d="M48 40Q31 21 39 14L43 21Q45 9 54 10L51 15Q65 11 62 21L52 35L54 23L49 27L44 20Z"/></g>
+</defs>
+<use href="#petal"/><use href="#petal" transform="rotate(72 50 50)"/><use href="#petal" transform="rotate(144 50 50)"/><use href="#petal" transform="rotate(216 50 50)"/><use href="#petal" transform="rotate(288 50 50)"/>
+<path stroke="#ffd285" stroke-width="3" fill="none" d="M50 52Q52 30 79 12"/><path stroke="#ffbd4a" stroke-linecap="round" stroke-width="5" d="M68 16h.1M75 20h.1M81 10h.1M73 10h.1M82 17h.1"/>
+</svg>

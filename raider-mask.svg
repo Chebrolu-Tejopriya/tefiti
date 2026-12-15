@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+ <defs>
+  <radialGradient id="shell" cx=".45" cy=".31" r=".76"><stop stop-color="#bd6333"/><stop offset="1" stop-color="#451a13"/></radialGradient>
+  <linearGradient id="bone" x2="0" y2="1"><stop stop-color="#fff8ce"/><stop offset="1" stop-color="#d78645"/></linearGradient>
+ </defs>
+ <path fill="#ca3b22" stroke="#ffbc65" stroke-width="1.5" d="M22 29 15 9 33 19 40 2 47 19 65 9 58 29Z"/>
+ <path fill="url(#shell)" stroke="#ffb968" stroke-width="2" d="M7 40Q10 17 40 16T73 40L70 57Q62 75 40 76T10 57Z"/>
+ <path fill="#321618" stroke="#e96232" stroke-width="4" d="M13 42Q15 22 40 22T67 42Q69 69 40 69T13 42Z"/>
+ <g id="half">
+  <path fill="url(#bone)" stroke="#6c2719" d="M14 44Q2 32 2 20L20 34ZM19 52Q18 65 30 69L26 52Z"/>
+  <path fill="#ff6632" d="M19 38L37 44Q29 59 19 46Z"/>
+  <ellipse cx="28" cy="45" rx="3" ry="5" fill="#211315"/>
+  <circle cx="26" cy="43" r="1.5" fill="#fffab8"/>
+  <path fill="#ffe1a3" d="M14 31L39 39 37 44 20 37Z"/>
+ </g>
+ <use href="#half" transform="translate(80) scale(-1 1)"/>
+ <path stroke="#ffcc7e" stroke-width="3" fill="none" d="M32 29L40 34 48 29"/>
+ <path fill="#ffedb8" d="M27 55Q40 50 53 55L48 62 45 56 40 61 36 56 32 62Z"/>
+</svg>

@@ -1,4 +1,4 @@
-# Tidebound • Character and ocean direction
+# Motunui • Character and ocean direction
 
 Keep the experience playable in Three.js. The portrait should communicate the navigator’s curiosity before the island comes into view. Her eyes lead the turn, the cheeks rise into a smile, and the curls follow the movement. Keep the horizon quiet enough to read the silhouette.
 
@@ -48,7 +48,7 @@ Check the route in both directions using the chart and manual steering. The free
 
 ## Codex skills
 
-Use `$tidebound-character-sculpt` for face and expression work and `$tidebound-hair-simulation` for wind response, guide constraints and hair shading. Both are installed under the current user's Codex skills directory.
+Use the installed character sculpt skill for face and expression work and the hair simulation skill for wind response, guide constraints and hair shading. Both are installed under the current user's Codex skills directory.
 
 ## Supporting performances
 
@@ -62,7 +62,7 @@ The Blender previews animate the face with shape keys. [cast.ts](cast.ts) keeps 
 
 ## Phase 1 visual references
 
-Use [the interactive art bible](art-direction/Tidebound.html) or its [print edition](art-direction/Tidebound.pdf). Pages 3–7 show proposed silhouettes. The recorded angles take precedence for facial proportions. Page 9 breaks down the turn. Page 12 sets the review criteria. The lagoon and storm paintings describe lighting and composition. Neither is a captured game frame.
+Use [the interactive art bible](art-direction/Motunui.html) or its [print edition](art-direction/Motunui.pdf). Pages 3–7 show proposed silhouettes. The recorded angles take precedence for facial proportions. Page 9 breaks down the turn. Page 12 sets the review criteria. The lagoon and storm paintings describe lighting and composition. Neither is a captured game frame.
 
 Rebuild the editions and editable SVGs with `node art-direction/build.mjs` from the project root. The source frames come from the supplied recording.
 

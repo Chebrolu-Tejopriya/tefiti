@@ -53,7 +53,7 @@ const still=(n,label)=>'<figure>'+pic(n,label)+'<figcaption><time>'+time(n)+'</t
 const deck=[]
 function page(title,desc,body,foot,kind=''){
  const num=String(deck.length+1).padStart(2,'0')
- deck.push('<section class="'+kind+'" id="p'+num+'"><header><b>TIDEBOUND</b> &nbsp; / &nbsp; VISUAL DEVELOPMENT <span>01 &nbsp; • &nbsp; '+num+'</span></header><h1>'+title+'</h1><p class="intro">'+desc+'</p>'+body+'<footer>'+foot+'</footer></section>')
+ deck.push('<section class="'+kind+'" id="p'+num+'"><header><b>MOTUNUI</b> &nbsp; / &nbsp; VISUAL DEVELOPMENT <span>01 &nbsp; • &nbsp; '+num+'</span></header><h1>'+title+'</h1><p class="intro">'+desc+'</p>'+body+'<footer>'+foot+'</footer></section>')
 }
 const notes=(...pairs)=>'<div class="notes">'+pairs.map(([h,s])=>'<article><strong>'+h+'</strong><p>'+s+'</p></article>').join('')+'</div>'
 const key=(title,desc,n,colors,text)=>page(title,desc,'<div class="wide">'+pic(n,title)+'</div><div class="strip">'+colors.split(' ').map(c=>'<i style="background:#'+c+'">#'+c+'</i>').join('')+'</div>',text,'key')
@@ -92,7 +92,7 @@ page('From fire to leaf','Withdraw colour before the Heart glows. Bring it back 
  'COLOUR SCRIPT   /   Frames from the recording     •     The timing and camera moves are new staging proposals.')
 page('Review the shot','Use the same camera, resolution and lighting for every comparison. Save the first frame, the middle of the turn and the recovery.',
  '<div class="review">'+[['01','Neutral sculpt','At matched angles, compare brow to eye distance, nose width, cheek silhouette and chin. Review the face in flat grey before adding texture.'],['02','Expressions','Hold each pose for two seconds. Check for iris clipping through lids, exposed teeth at rest, detached mouth corners and sliding nostrils.'],['03','Groom and cloth','Watch the turn at normal speed and half speed. Roots stay planted, the hair clears the near eye, and woven layers respond after the hips.'],['04','Contact','Check hand against paddle, feet against wet decking and hull against the moving water. A shadow or a splash should always have a visible cause.'],['05','Readability','Check 16∶9 and 9∶16 crops at phone size. The head, steering hand and open route stay separate. Put the horizon below the eyes.'],['06','Final light','Review in greyscale, then colour. The face and destination should survive both views. Save a clean game capture beside the concept.']].map(([n,h,t])=>'<article><b>'+n+'</b><div><strong>'+h+'</strong><p>'+t+'</p></div></article>').join('')+'</div>',
- 'TIDEBOUND   /   Visual development only     •     Source footage supplied by the player     /     Painted environments and drawn studies are proposed art direction.')
+ 'MOTUNUI   /   Visual development only     •     Source footage supplied by the player     /     Painted environments and drawn studies are proposed art direction.')
 const css=`
 *{box-sizing:border-box} body{margin:0;background:#102e35;color:#123b3c;font:17px/1.45 "Segoe UI",sans-serif}section{position:relative;margin:24px auto;background:#fcfaf3;width:min(1200px,100%);padding:38px 56px 54px;min-height:800px;overflow:hidden}
 header,footer,small,.panel b,figcaption,.rule{font:600 12px/1.5 "Segoe UI",sans-serif;letter-spacing:1.4px}header{border-bottom:1px solid #a8b9b1;padding-bottom:13px;color:#57736d}header b{color:#0b4745;letter-spacing:3px}header span{float:right}footer{position:absolute;bottom:22px;left:56px;right:56px;color:#55736e;border-top:1px solid #b7c9be;padding-top:10px;letter-spacing:.5px}
@@ -103,7 +103,7 @@ img,svg{display:block;width:100%}figure{margin:0}figcaption{letter-spacing:.15px
 @page{size:1200px 800px;margin:0}@media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}section{margin:0;height:800px;break-after:page}section:last-child{break-after:auto}input{display:none}}
 @media screen and (max-width:1000px){section{padding:24px;min-height:0;margin:10px auto}footer{position:static;margin-top:30px}h1{font-size:42px}.wide img{height:auto}.strip{flex-wrap:wrap}.pair,.turn{grid-template-columns:1fr}.refs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.refs figure+figure{margin:0}.three,.notes,.review{grid-template-columns:1fr 1fr}.film{display:grid;grid-template-columns:repeat(5,1fr)}}@media screen and (max-width:620px){.three,.notes,.review{grid-template-columns:1fr}header,footer{font-size:10px}.strip i{flex-basis:33%}section{padding:20px 15px}.intro{font-size:16px}h1{font-size:36px}}
 `
-const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tidebound • Art direction</title><style>'+css+'</style><body>'+deck.join('')+`<script>
+const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Motunui • Art direction</title><style>'+css+'</style><body>'+deck.join('')+`<script>
 const slider=document.querySelector('input'),buttons=[...document.querySelectorAll('button')]
 function pick(i){
  const selected=buttons[i-14]
@@ -116,15 +116,15 @@ slider.oninput=()=>pick(+slider.value)
 buttons.forEach(b=>b.onclick=()=>pick(+b.dataset.n))
 pick(18)
 </script></body></html>`
-writeFileSync('Tidebound.html',html.replace(/src="([^"]+)"/g,(_,file)=>'src="data:image/'+(file.endsWith('.png')?'png':'jpeg')+';base64,'+readFileSync(file).toString('base64')+'"'))
+writeFileSync('Motunui.html',html.replace(/src="([^"]+)"/g,(_,file)=>'src="data:image/'+(file.endsWith('.png')?'png':'jpeg')+';base64,'+readFileSync(file).toString('base64')+'"'))
 const b=await chromium.launch({channel:'chrome'})
 try{
  const p=await b.newPage({viewport:{width:1200,height:800}})
  p.on('pageerror',console.error)
- await p.goto(new URL('Tidebound.html',import.meta.url).href)
+ await p.goto(new URL('Motunui.html',import.meta.url).href)
  await p.emulateMedia({media:'print'})
  console.log(await p.evaluate(()=>[...document.querySelectorAll('section')].map(s=>[s.id,Math.round(s.querySelector('footer').getBoundingClientRect().top-s.querySelector('footer').previousElementSibling.getBoundingClientRect().bottom)])))
- await p.pdf({path:'Tidebound.pdf',printBackground:true,preferCSSPageSize:true})
+ await p.pdf({path:'Motunui.pdf',printBackground:true,preferCSSPageSize:true})
  await p.locator('#p03').screenshot({path:'sheet.jpg'})
  await p.emulateMedia({media:'screen'})
  await p.setViewportSize({width:390,height:844})

@@ -32,9 +32,8 @@ const falls=(x:number,z:number,a:number,s:number)=>Array.from({length:6},(_,i)=>
  const u=(i*2-5)*1.18,v=-3.55+Math.abs(u)*.31
  return tall(x+s*(Math.cos(a)*u+Math.sin(a)*v),z+s*(Math.cos(a)*v-Math.sin(a)*u),3.48*s)
 })
-// The fleet patrols east-west. Hold station near the player so a ship
-// cannot sweep through a stopped canoe or strand an overboard swimmer.
-export const patrol={x:125,z:-323}
+// Keep the formation rigid and leave clearance for all three hulls.
+export const patrol={x:125,z:-323,hunting:false}
 // Same order as the three GLB vessels. The chart uses the swept radius,
 // while actual contacts use the narrower deck and individual hulls.
 export const formation=[-1,0,1].map(dir=>({
@@ -46,24 +45,40 @@ export const formation=[-1,0,1].map(dir=>({
 const ships=formation.map(f=>tall(patrol.x+f.x,patrol.z+f.z,f.keels.length===3?14.25:8.1))
 export const fleetYaw=(i:number,t:number)=>formation[i].yaw+.035*Math.sin(t+i)
 let patrolTime=0
-let patrolPhase=0,chartX=125
-export function advancePatrol(p:Point,dt:number,t=patrolTime+dt){
+let patrolPhase=0,chartX=125,chartZ=-323
+export function advancePatrol(p:Point,dt:number,t=patrolTime+dt,pursue=false){
  patrolTime=t
  const free=clamp((dist(p,patrol)-43)/28,0,1)
  patrolPhase+=dt*.16*free
- patrol.x=125+10*Math.sin(patrolPhase)
- ships.forEach((s,i)=>s[0]=patrol.x+formation[i].x)
+ const range=Math.hypot(p.x-125,p.z+323)
+ patrol.hunting=pursue&&range<(patrol.hunting?88:69)
+ const goal=patrol.hunting?p:{x:125+10*Math.sin(patrolPhase),z:-323}
+ const step=Math.min(1,dt*(patrol.hunting?7.6:4)/Math.max(.001,dist(goal,patrol)))
+ const x=clamp(patrol.x+(goal.x-patrol.x)*step,105,151)
+ const z=clamp(patrol.z+(goal.z-patrol.z)*step,-346,-313)
+ if(!dt||ships.some(([, ,r],i)=>{
+  const cx=x+formation[i].x,cz=z+formation[i].z
+  return Math.hypot(cx-p.x,cz-p.z)<r+6||Math.hypot(cx-125,cz+309)<r+4.5||
+    shores.some(([sx,sz,sr])=>Math.hypot(cx-sx,cz-sz)<sr+r+1)
+ }))return
+ patrol.x=x;patrol.z=z
+ ships.forEach((s,i)=>{s[0]=x+formation[i].x;s[1]=z+formation[i].z})
 }
+const reefHome={x:-10,z:-624}
+const crabHome={x:0,z:-439}
+const crabBody=tall(crabHome.x,crabHome.z,6.2)
+const fireBody=tall(reefHome.x,reefHome.z,6)
 const fixed=[
- ...ships,tall(-10,-624,9),tall(0,-742,7),
+ ...ships,fireBody,tall(0,-742,7),
  ...shores.map(([x,z,r])=>tall(x,z,r)),...village,
  tall(20,-248,10.7),tall(-27,-64,14.6),tall(29,-56,15),
  ...falls(10.4,-39,-1.22,1),...falls(-21.8,27,.86,1.2)
 ]
 let rocks=fixed
+let reefMoved=false
 let configuration=''
 export function setSolids(active:number[],done:number[]){
- const key=active.join(',')+':'+done.includes(1)+':'+done.includes(2)
+ const key=active.join(',')+':'+done.includes(1)+':'+done.includes(2)+':'+done.includes(9)
  if(key===configuration)return
  configuration=key
  rocks=fixed.slice()
@@ -71,7 +86,7 @@ export function setSolids(active:number[],done:number[]){
  if(done.includes(2))rocks.push(tall(-6,-280,3.85),tall(-14,-286,3.85))
  if(active.includes(0))rocks.push([4,-47,1.25])
  if(active.includes(4))rocks.push(tall(106,-402,2))
- if(active.includes(9))rocks.push(tall(0,-439,8.5))
+ if(!done.includes(9))rocks.push(crabBody)
  if(active.includes(10))rocks.push(tall(0,-556,5))
  rebuild()
 }
@@ -132,7 +147,8 @@ export function clear(a:Point,b:Point,pad=2.95){
 const nodes:Point[]=[]
 const edges=new Map<number,number[]>()
 function rebuild(){
- chartX=patrol.x
+ reefMoved=false
+ chartX=patrol.x;chartZ=patrol.z
  nodes.length=0
  edges.clear()
  for(const [x,z,r,extra=0] of rocks)for(let i=0;i<14;i++){
@@ -151,7 +167,7 @@ export function route(start:Point,end:Point):Point[]{
   return [exit,...route(exit,goal)]
  }
  if(clear(start,goal))return [goal]
- if(chartX!==patrol.x)rebuild()
+ if(reefMoved||chartX!==patrol.x||chartZ!==patrol.z)rebuild()
  const cost=nodes.map(p=>clear(start,p)?dist(p,start):Infinity)
  const parent=nodes.map(()=>-1),remaining=new Set(nodes.keys())
  while(remaining.size){
@@ -180,6 +196,8 @@ export function route(start:Point,end:Point):Point[]{
 // sailing out of the marked patch always dodges, regardless of frame rate.
 export class PatrolRaid {
  ship=0
+ dodges=0
+ respite=0
  hits=0
  guarded=false
  elapsed=0
@@ -193,18 +211,19 @@ export class PatrolRaid {
  get airborne(){return this.target!==null&&this.elapsed>=this.warning}
  get progress(){return clamp((this.elapsed-this.warning)/this.flight,0,1)}
  update(dt:number,h:Helm,enabled:boolean,companion:boolean){
+  this.respite=Math.max(0,this.respite-dt)
   this.impact=Math.max(0,this.impact-dt)
   const nearest=Math.min(...ships.map(([x,z])=>Math.hypot(h.x-x,h.z-z)))
-  if(!enabled||h.swimmer||h.grace>0||nearest>54){
+  if(!enabled||this.respite>0||h.swimmer||h.grace>0||nearest>54){
    this.target=null
-   this.elapsed=this.impact=this.hits=0
+   this.dodges=this.elapsed=this.impact=this.hits=0
    this.cooldown=h.swimmer||h.grace>0?2:0
    this.guarded=false
    return
   }
   if(!this.target){
    this.cooldown=Math.max(0,this.cooldown-dt)
-   if(nearest>42||this.cooldown>0)return
+   if(nearest>(patrol.hunting?46:42)||this.cooldown>0)return
    for(let i=0;i<ships.length;i++){
     this.ship=(this.ship+1)%ships.length
     const [x,z]=ships[this.ship]
@@ -228,7 +247,12 @@ export class PatrolRaid {
   if(this.elapsed<this.warning+this.flight)return
   this.impact=.65
   this.landed=dist(h,this.target)<=this.radius
-  if(!this.landed)return 'miss'
+  if(!this.landed){
+   h.wind=Math.min(1,h.wind+.35)
+   if(++this.dodges===3){this.respite=30;h.wind=1;return 'escape'}
+   return 'miss'
+  }
+  this.dodges=0
   if(companion&&!this.guarded){this.guarded=true;return 'guard'}
   h.speed*=.28
   if(++this.hits>=3){
@@ -374,6 +398,96 @@ function separate(p:Point,yaw:number){
  return {nx,nz,depth,rig}
 }
 
+// The reef guardian commits to a position before striking. Moving after the
+// warning always works, even if the canoe is still inside the pursuit radius.
+class ReefChase {
+ x:number;z:number;yaw=.11
+ readonly home:Point
+ readonly body:number[]
+ readonly crab:boolean
+ constructor(home:Point,body:number[]){
+  this.home=home;this.body=body;this.crab=home===crabHome
+  this.x=home.x;this.z=home.z
+ }
+ active=false
+ target:Point|null=null
+ elapsed=0
+ rest=0
+ side=1
+ combo=0
+ get windup(){return this.crab?1.65:1.65-.16*this.combo}
+ readonly radius=3.3
+ get warning(){return !!this.target&&this.elapsed<this.windup}
+ get reach(){
+  if(!this.target)return 0
+  const u=clamp(1+(this.elapsed-this.windup)/.48,0,1)
+  return u*u*(3-2*u)*clamp(1-(this.elapsed-this.windup)/.66,0,1)
+ }
+ private move(x:number,z:number){
+  if(this.x===x&&this.z===z)return
+  this.x=this.body[0]=x;this.z=this.body[1]=z
+  reefMoved=true
+ }
+ reset(){
+  this.move(this.home.x,this.home.z)
+  this.active=false;this.target=null;this.rest=this.elapsed=this.combo=0;this.yaw=.11
+ }
+ update(dt:number,h:Helm,enabled:boolean){
+  if(!enabled){this.reset();return}
+  const range=dist(h,this.home),gap=dist(h,this)
+  const escaped=this.active&&range>52
+  // Finish the follow-through even when this strike caused a fall.
+  if(this.target&&!this.warning){
+   this.elapsed+=dt
+   this.rest=Math.max(0,this.rest-dt)
+   if(this.elapsed>=this.windup+.66){
+    this.target=null
+    if(!this.crab)this.combo=(this.combo+1)%3
+   }
+   return
+  }
+  if(h.swimmer||h.grace>0||escaped){
+   this.active=false;this.target=null;this.combo=0;this.rest=1
+   if(h.swimmer||h.grace>0)return
+  }
+  const spotted=!this.active&&range<37
+  if(spotted)this.active=true
+  this.rest=Math.max(0,this.rest-dt)
+  if(this.target){
+   const before=this.elapsed
+   this.elapsed+=dt
+   if(before<this.windup&&this.elapsed>=this.windup){
+    this.rest=this.crab?2:this.combo===2?2.15:.87
+    if(dist(this.target,h)<=this.radius){
+     h.overboard()
+     return 'caught'
+    }
+    return 'dodge'
+   }
+   return
+  }
+  const aim=this.active?h:this.home
+  const d=dist(this,aim)
+  const angle=this.active?Math.atan2(h.x-this.x,h.z-this.z):.11
+  this.yaw+=clamp(wrap(angle-this.yaw),-dt*3,dt*3)
+  if(this.active&&gap<=(this.crab?12.8:15)&&this.rest===0&&Math.abs(wrap(angle-this.yaw))<.14){
+   this.yaw=angle;this.target={x:h.x,z:h.z};this.elapsed=0;this.side*=-1
+   return 'warn'
+  }
+  const step=Math.min(d-(this.active?(this.crab?10.8:12):0),dt*(this.active?(this.crab?7.8:8.3):4.5))
+  if(step>0){
+   const x=this.x+(aim.x-this.x)*step/d,z=this.z+(aim.z-this.z)*step/d
+   if((!this.active||dist({x,z},this.home)<30)&&dist({x,z},h)>10&&
+      shores.every(([sx,sz,r])=>Math.hypot(x-sx,z-sz)>r+4))
+    this.move(x,z)
+  }
+  if(escaped)return 'escape'
+  if(spotted)return 'pursuit'
+ }
+}
+export const reef=new ReefChase(reefHome,fireBody)
+export const pincers=new ReefChase(crabHome,crabBody)
+
 export class Helm {
  x=0;z=0;heading=0;speed=0;rudder=0;path:(Point & {stop?:boolean})[]=[];grounded=false
  swimmer:Point|null=null
@@ -383,7 +497,19 @@ export class Helm {
  impactHeading=0
  rebound=0
  readonly raid=new PatrolRaid()
+ wind=1
+ burst=0
+ shells=0
+ get rechargeDistance(){return 160-8*Math.min(10,this.shells)}
+ catchWind(){
+  if(this.swimmer||this.wind<1||this.burst>0)return false
+  this.path=[]
+  this.wind=0
+  this.burst=2
+  return true
+ }
  overboard(){
+  this.burst=0
   this.path=[]
   this.swimmer={x:this.x,z:this.z}
   this.fall=this.climb=0
@@ -453,7 +579,11 @@ export class Helm {
    return
   }
   if(turn||thrust||brake)this.path=[]
-  let target=brake?0:thrust>0?thrust*17:thrust<0?thrust*6:0
+  if(brake||thrust<0||this.path.length)this.burst=0
+  const boosting=this.burst>0
+  this.burst=Math.max(0,this.burst-dt)
+  const startX=this.x,startZ=this.z
+  let target=boosting?23:brake?0:thrust>0?thrust*17:thrust<0?thrust*6:0
   const point=this.path[0]
   if(point){
    const gap=dist(this,point)
@@ -468,7 +598,7 @@ export class Helm {
   this.rudder+=(turn-this.rudder)*(1-Math.exp(-dt*9))
   const oldHeading=this.heading
   this.heading+=this.rudder*dt*(1.9-.036*Math.abs(this.speed))
-  this.speed+=(target-this.speed)*(1-Math.exp(-dt*(brake||point?5:thrust?2.2:1.8)))
+  this.speed+=(target-this.speed)*(1-Math.exp(-dt*(boosting||brake||point?5:thrust?2.2:1.8)))
   // Sweep rotation as well as travel. Even at 10 fps a tip moves less
   // than its radius per slice, so it cannot skip through a thin ledge.
   const yaw=this.heading-oldHeading
@@ -510,7 +640,11 @@ export class Helm {
    this.speed*=Math.max(0,1-ratio*ratio)
    if(Math.abs(this.speed)<.25)this.speed=0
   }
+  if(!boosting&&!point&&!this.grounded&&this.speed>4){
+   this.wind=Math.min(1,this.wind+Math.hypot(this.x-startX,this.z-startZ)/this.rechargeDistance)
+  }
   if(this.grounded){
+   this.burst=0
    if(point&&this.path.length){
     // Keep an explicit shell stop when a collision forces a new approach.
     const stop=this.path.findIndex(q=>q.stop)

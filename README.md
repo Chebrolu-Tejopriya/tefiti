@@ -1,12 +1,19 @@
-# Tidebound · The Heart Returns
+# Motunui · The Heart Returns
 
-Open **dist/Tidebound.html** in a current desktop browser with WebGL 2. The page contains its own models, music, dialogue, artwork and textures. Local saves belong to the browser and origin. The development server and standalone file can have separate saves.
+Open **dist/Motunui.html** in a current desktop browser with WebGL 2. The page contains its own models, music, dialogue, artwork and textures. Local saves belong to the browser and origin. The development server and standalone file can have separate saves.
+
+## Voyage rewards
+
+Tailwind takes over from a plotted course for two seconds of extra speed. Brake or reverse to cancel it. Recharge by sailing manually for 160 metres. Every new shell instantly fills the meter and cuts eight metres off future recharges. Dodge three consecutive boarding parties to refill it and escape pursuit for 30 seconds.
+
+Each chapter earns 100 points, each shell earns 50, and a flawless challenge adds 75. The chart marks flawless finishes with a star. Mistakes still let you finish the story. Reach 1,700 points for Master Wayfinder.
 
 ## Take the helm
 
 | Action | Keyboard and mouse | Touch | Standard gamepad |
 | --- | --- | --- | --- |
 | Sail, turn or reverse | WASD or arrows | Drag the round stick | Left stick or triggers |
+| Tailwind | Q | Tap Tailwind | Click right stick |
 | Stop | Shift or release | Release the stick | Left bumper |
 | Orbit and zoom | Drag the sea and scroll | Drag and pinch | Right stick to orbit |
 | Center camera | R or double-click | Double-tap with mouse emulation | Steer to recenter horizontally |
@@ -21,7 +28,7 @@ Open **dist/Tidebound.html** in a current desktop browser with WebGL 2. The page
 | Knots and rhythm | Left, up, right or 1, 2, 3 | Swipe or tap the arrows | D-pad |
 | Pause or close chart | Escape | Pause or close icon | Start or B |
 
-Turn or change speed to take over a plotted course. The chart points north on portrait screens and east down on landscape screens. The small moving compass is heading up. A gold dot indicates the active destination and pale blue dots mark shells. Free sailing remains available after the ending. Use Pause → Return to title → New voyage to start over.
+Turn or change speed to take over a plotted course. The chart points north on portrait screens and east down on landscape screens. The small moving compass is heading up. A gold dot indicates the active destination and pale blue dots mark shells. Free sailing remains available after the ending. Reload to return to the title screen.
 
 ## Scenic starts
 
@@ -40,15 +47,15 @@ See [story notes](story/voyage.md), [art direction](direction.md) and [terrain c
 
 ## Graphics
 
-The third-person camera shows the navigator when you start or continue. V switches to the optional deck view. The storm study starts at the waterline. Choose Graphics on the title or pause screen. High keeps a stable resolution up to 4.15 megapixels. Ultra supersamples lower-resolution screens, up to 8.3 megapixels. Adaptive reduces the resolution, reflection cost and visible detail range on slower hardware. The preference is saved in this browser.
+The third-person camera shows the navigator when you start or continue. V switches to the optional deck view. The storm study starts at the waterline. The game uses your previously saved graphics setting and defaults to High. High keeps a stable resolution up to 4.15 megapixels. Ultra supersamples lower-resolution screens, up to 8.3 megapixels. Adaptive reduces the resolution, reflection cost and visible detail range on slower hardware. The preference is saved in this browser.
 
 Run node character/checkLook.mjs against the development server to check five sailing directions and print a short frame timing sample. The reef uses a shoreline distance field and refracted texture samples. Close plants use instanced meshes and distant crowns use cutout textures. Asset sources are listed in terrain/CREDITS.md.
 
 ## Windows RTX launch
 
-Double-click **Play Tidebound RTX.cmd** next to the dist folder after building the standalone page. It starts Chrome with Direct3D 11 and requests the high-performance GPU. It stores game saves and preferences in a separate Chrome profile at `%LOCALAPPDATA%\Tidebound\Chrome`. Your regular Chrome profile and its saved voyage are unchanged.
+Double-click **Play Motunui RTX.cmd** next to the dist folder after building the standalone page. It starts Chrome with Direct3D 11 and requests the high-performance GPU. It stores game saves and preferences in a separate Chrome profile at `%LOCALAPPDATA%\Motunui\Chrome`. The launcher reuses an existing legacy game profile when available. Your regular Chrome profile and its saved voyage are unchanged.
 
-Check the GPU beside Graphics on the title or pause screen. The name comes from the active WebGL context. Hover over it for the full renderer string. A regular browser tab may choose a different GPU. The launcher does not change Windows GPU preferences.
+A regular browser tab may choose a different GPU. The launcher does not change Windows GPU preferences.
 
 Set CHECK_RTX to 1 when running character/checkLook.mjs or character/checkOffline.mjs to require the RTX 4050 in those tests. The visual check takes six fixed-time screenshots and measures 45 rendered frames in the lagoon at 1200 by 620. This short sample does not predict sustained performance at other resolutions.
 

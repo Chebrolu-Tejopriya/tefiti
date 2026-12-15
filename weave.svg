@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 28" width="96" height="28">
+<path fill="#c84e39" d="M0 0h96v28H0z"/>
+<path fill="#662326" d="M0 3h96v2H0zm0 20h96v2H0zM0 7l10 7L0 21zm96 0v14l-10-7zM5 7h22L16 14zm0 14l11-6 11 6zm64-14h22l-11 7zm0 14l11-6 11 6z"/>
+<path fill="#662326" id="wave" d="M18 21C28 17 29 6 39 7Q48 8 44 15Q40 19 37 15Q36 12 40 12Q37 9 34 14Q32 20 44 21Z"/>
+<use href="#wave" transform="translate(48)"/>
+<path fill="#ffce86" d="M0 11l4 3-4 3zm96 0v6l-4-3zM46 12l3-4 4 4-4 4zM0 0h96v1H0zm0 27h96v1H0z"/>
+</svg>

@@ -84,23 +84,26 @@ uv=face.data.uv_layers.new()
 for loop in face.data.loops:
     x,z,y=face.data.vertices[loop.vertex_index].co
     uv.data[loop.index].uv=(.5+x/.34,.5+(y-.015)/.41)
-Y,X=np.mgrid[-190:220:768j,-170:170:768j]
+Y,X=np.mgrid[-190:220:1024j,-170:170:1024j]
 rng=np.random.default_rng(85)
 def patch(x,y,w,h):return np.exp(-((abs(X)-x)/w)**2-((Y-y)/h)**2)
 flush=patch(96,-49,47,29)+.38*patch(0,-50,34,21)
-ao=1-.56*patch(72,13,54,25)-.27*patch(0,-67,34,8)-.22*patch(0,-122,46,8)-.22*np.clip((Y-116)/44,0,1)
+ao=1-.41*patch(72,13,54,25)-.27*patch(0,-67,34,8)-.22*patch(0,-122,46,8)-.22*np.clip((Y-116)/44,0,1)
 # A few scattered sun spots, and finer pigment variation at close range.
 for i in range(82):
     cx=rng.normal(79,21)*rng.choice([-1,1])
     cy=rng.normal(-43,8)
-    a,b=round((cx+170)*767/340),round((cy+190)*767/410)
+    a,b=round((cx+170)*1023/340),round((cy+190)*1023/410)
     region=np.s_[b-7:b+8,a-7:a+8]
     ao[region]-=rng.uniform(.06,.19)*np.exp(-((X[region]-cx)**2+(Y[region]-cy)**2)/rng.uniform(.45,3.3))
-ao*=1+rng.normal(0,.014,X.shape)
+# A warmer cheek plane and a cool, soft shadow under the outer lids.
+flush+=.24*patch(106,-30,34,23)+.16*patch(0,-97,56,24)
+ao*=1-.17*patch(86,36,45,9)-.12*patch(64,-91,9,7)+.09*patch(0,-144,37,14)
+ao*=1+rng.normal(0,.011,X.shape)
 rgba=np.ones((*X.shape,4),dtype=np.float32)
-for i,scale in enumerate([.095,-.19,-.17]):
+for i,scale in enumerate([.065,-.135,-.12]):
     rgba[:,:,i]=np.maximum(.001,meshSkin.diffuse_color[i]*ao*(1+scale*flush))**(1/2.2)
-complexion=bpy.data.images.new('Complexion',768,768)
+complexion=bpy.data.images.new('Complexion',1024,1024)
 complexion.pixels.foreach_set(rgba.ravel())
 complexion.pack()
 tex=meshSkin.node_tree.nodes.new('ShaderNodeTexImage')
@@ -113,14 +116,14 @@ for pt in cheeks.data:
     x,z,y=pt.co
     w=bell((abs(x)-.094)/.037,(y+.05)/.027)*smooth(.015,.074,-z)
     w*=smooth(-.091,-.068,y)*smooth(-.018,-.036,y)*smooth(.05,.078,abs(x))
-    pt.co=Vector((x* (1+.025*w),z-.008*w,y+.012*w))
+    pt.co=Vector((x* (1+.025*w),z-.005*w,y+.008*w))
 for s in (-1,1):
     oval('Ear',(s*152,-42,0),(24,40,19),skin)
     oval('Concha',(s*159,-40,14),(12,25,6),lip)
     def browline(u,v):
-        x=21+101*u
+        x=19+103*u
         y=50-5*smooth(0,.29,u)+8*sin(pi*u**1.55)-15*u**7
-        y+=(v-.5)*(15.6-4.1*u)*(1-smooth(.68,1.02,u))*(.8+.2*smooth(0,.06,u))
+        y+=(v-.5)*(17.2-3.8*u)*(1-smooth(.68,1.02,u))*(.8+.2*smooth(0,.06,u))
         x+=2*(v-.5)**2*5
         return s*x,y,front(x,y)+1+3*sin(pi*v)
     brow_mesh=grid('Brow',36,5,browline,brow,flip=s<0)
@@ -147,16 +150,16 @@ for s in (-1,1):
     grid('Nostril',16,3,nostril,line,flip=s<0)
 # Smile controls keep both lip edges on the cheek surface as the jaw opens.
 def mouth(u,v,k,smile,soft=0,resolve=0):
-    x=(u-.5)*(121+6*smile+4*soft-5*resolve);m=abs(2*u-1);f=(1-m*m)**1.22
+    x=(u-.5)*(114+7*smile+4*soft-5*resolve);m=abs(2*u-1);f=(1-m*m)**1.22
     seam=-95+(6+9*smile+6*soft-7*resolve)*m*m+(1.2+1.8*soft)*sin(2*pi*u)+1.4*exp(-m*m*26)
     lo=-.9-15*smile;hi=1.25+smile*2
-    bounds=[lo-20+resolve*4,lo,hi,hi+13-resolve*3+4*exp(-((m-.33)*5)**2)]
+    bounds=[lo-21+resolve*4,lo,hi,hi+13-resolve*3+4*exp(-((m-.33)*5)**2)]
     if k==3:
         y=seam+f*(hi-1.4-(1-v)*smile*7.8*max(0,1-(m/.69)**3))
         bump=-1.6+smile*9.4*max(0,1-(m/.77)**6)
     else:
         y=seam+f*(bounds[k]*(1-v)+bounds[k+1]*v)
-        bump=2 if k==1 else 3+6*sin(pi*v)
+        bump=2 if k==1 else 3+5.5*sin(pi*v)
     return x,y,front(x,y)+1+f*bump
 for i,mat in enumerate((lower,line,lip,white)):
     name=['Lower lip','Smile','Cupid bow','Teeth'][i]
@@ -171,11 +174,14 @@ for i,mat in enumerate((lower,line,lip,white)):
 eyes=material('Amber eyes','FFFFFF',.4)
 Y,X=np.mgrid[-33:33:256j,-56:56:512j]
 R=np.hypot(X,Y)
-iris=np.clip(.48-Y/46+.075*np.sin(48*np.arctan2(Y,X)+R*.5),0,1)
+angle=np.arctan2(Y,X)
+fibres=.09*np.sin(47*angle+.33*R)+.054*np.sin(91*angle-.57*R)
+iris=np.clip(.50-Y/40+fibres,0,1)*np.clip((21-R)/2,0,1)
+iris+=.22*np.exp(-((R-14)/1.6)**2)
 rgb=np.ones((256,512,4),dtype=np.float32)
-for i,(a,b,c) in enumerate(zip((.96,.85,.78),(.30,.115,.036),(.003,.001,.002))):
-    rgb[:,:,i]=np.where(R<21.1,np.where((R<15.2)|(R>19.5),c,c+iris*b),a*(.95-.46*(X/56)**2-.31*np.clip(Y/21,0,1)))
-for x,y,r in [(-7,8,3.35),(7,-7,1.1)]:
+for i,(a,b,c) in enumerate(zip((.96,.85,.78),(.325,.116,.033),(.003,.001,.002))):
+    rgb[:,:,i]=np.where(R<21.1,np.where((R<13.6)|(R>20.5),c,c+iris*b),a*(.95-.46*(X/56)**2-.31*np.clip(Y/21,0,1)))
+for x,y,r in [(-7,8,3.7),(8,-6,1.55)]:
     rgb[np.hypot(X-x,Y-y)<r,:3]=1
 img=bpy.data.images.new('Iris',512,256)
 img.pixels.foreach_set((rgb**(1/2.2)).ravel())
@@ -186,10 +192,10 @@ eyes.node_tree.links.new(node.outputs[0],eyes.node_tree.nodes.get('Principled BS
 for s in (-1,1):
     def eye(u,v,blink=0,kind=0,lift=0):
         t=u*2-1
-        x=72+37*t
+        x=70+37*t
         arch=max(0,1-t*t)**.73
-        low=-8+2.3*t-7*arch+lift*arch*(3+1.4*t)
-        high=low+(1-blink)*(38.7-lift*(4+2*t))*arch
+        low=-7+2.9*t-7*arch+lift*arch*(3+1.4*t)
+        high=low+(1-blink)*(38.2-lift*(4+2*t))*arch
         y=low+(high-low)*v
         if kind==1:
             y=high+(3.1+5.4*u)*v+4*u**7*v
@@ -214,7 +220,7 @@ for s in (-1,1):
             uv=ob.data.uv_layers.new()
             for l in ob.data.loops:
                 x,z,y=ob.data.vertices[l.vertex_index].co
-                uv.data[l.index].uv=(.5+(x*1000-s*69+6)/112,.5+y*1000/66)
+                uv.data[l.index].uv=(.5+(x*1000-s*68+4)/112,.5+y*1000/66)
         ob.shape_key_add(name='Basis')
         smile_key=ob.shape_key_add(name='Grin')
         for i,pt in enumerate(smile_key.data):
@@ -232,7 +238,7 @@ hair=material('Espresso','21171D',.53)
 def scalp(u,v):
     a=2*pi*u
     b=(1-v)*(1.84-.97*cos(a)+.006*cos(a*5)+.004*sin(43*a)+.016*sin(a*3))
-    return 181*sin(b)*sin(a),11+232*cos(b),-16+218*sin(b)*cos(a)
+    return 181*sin(b)*sin(a),11+232*cos(b)+15*smooth(.73,1,cos(b)),-16+218*sin(b)*cos(a)
 grid('Crown',224,36,scalp,hair,True,lambda *p:(.85,.85,.85))
 vs=[];fs=[];colors=[];strand_uv=[]
 fly_vs=[];fly_fs=[];fly_uv=[]
@@ -251,10 +257,22 @@ def lock(path,radius,shade,phase,thin,root=False):
             # Curl the last section back into the body of the wave. Vary the
             # return length per lock so the contour does not end in a comb.
             end=smooth(.68+.035*cos(phase),1,j/n)
-            p.y+=end*(48+22*sin(phase*3))
+            p.y+=end*(32+30*sin(phase*3))
+            # Wide, related S bends along the windward edge. Keep the part pinned.
+            drift=smooth(.31,.92,j/n)*smooth(45,275,p.x)
+            bend=13*j/n+2.3*sin(path[2][0]*.014)
+            p.y+=drift*(22*sin(bend)+32*sin(phase*2))
+            p.x+=drift*16*cos(bend)
+            # Fan the underlayer behind the shoulder, retaining the roots and
+            # separating the outer waves from the lower, heavier curls.
+            mass=smooth(.15,.56,j/n)
+            p.z-=mass*(29+18*cos(phase))
+            p.x+=mass*min(1,max(-1,p.x/150))*(19+10*sin(phase))
+            p.y+=mass*(13*sin(phase+6*j/n)-11)
+            p.z+=drift*21*sin(bend+.7)
             # Sweep under the near ear along the neck rather than doubling back.
             tucked=smooth(-95,-180,p.x)*smooth(-37,-185,p.y)
-            p.x+=tucked*(61+9*sin(phase))
+            p.x+=tucked*(46+11*sin(phase))
             p.z-=tucked*45
             p.x+=end*(18*cos(phase*2)-15)
             p.z+=end*24*sin(phase*2)
@@ -280,7 +298,7 @@ def lock(path,radius,shade,phase,thin,root=False):
         right=up.cross(tangent)
         u=j/n
         stop=.795+.037*sin(phase*3) if split else 1
-        taper=smooth(stop-(.21 if split else .23),stop,u)
+        taper=smooth(stop-(.26 if split else .23),stop,u)
         r=radius*(.04+.96*smooth(0,.18,u))*(1-taper)
         if thin and not root:
             # Feather subpixel hairs on tapered cards, not opaque triangles.
@@ -344,7 +362,7 @@ for s in (-1,1):
     for i in range(286):
         thin=i>=142
         q=rand();f=rand();p=rand()*6.28
-        L=422+rand()*116
+        L=439+rand()*135
         if i%6==0:
             # Face-framing waves rise over the part and sweep around the temples.
             path=[(s*5,166+q*25,113-q*24),(s*40,187+q*16,92-46*f),
@@ -393,12 +411,12 @@ for s in (-1,1):
             rear=smooth(.36,-1.48,a)
             t=(1.64-.38*rear)*u
             heading=rear*1.54+.045*sin(phase+5*u)*u
-            lift=(6+5*sin(phase)+5*fine+2*s)*sin(pi*u)**.5
+            lift=(12+6*sin(phase)+5*fine+2*s)*sin(pi*u)**.5
             x=sin(t)*cos(heading)
             y=cos(t)*cos(a)+sin(t)*sin(heading)*sin(a)
             z=cos(t)*sin(a)-sin(t)*sin(heading)*cos(a)
             path.append((s*(186+lift)*x-13*cos(t)+3*sin(phase+7*u),
-                         11+(231+lift)*y,-16+(221+lift)*z-48*u**4))
+                         11+(239+lift)*y,-16+(221+lift)*z-48*u**4))
         x,y,z=path[-1]
         path.extend([(x+17,y-72,z-53),(x+53,y-149,z-109)])
         lock(path,.88 if fine else 7+rand()*5,.97,phase,fine,True)
@@ -408,6 +426,20 @@ for s in (-1,1):
               (s*(163+21*f),-9,44),(s*(169+29*f),-70,26-41*f),
               (s*(192+21*f),-125,-53),(s*(178+28*f),-143-88*f,-121)]
         lock(path,rand()*2+(.3 if i>6 else 5),.91,rand()*6,True)
+# Build the windward crest as bundles. Sister strands share a path but
+# separate at the tips, letting light through the outer curl silhouette.
+for i in range(9):
+    f=i/8
+    for j in range(5):
+        jitter=(j-2)*4
+        wave=sin(i*2.37)
+        path=[(12,208,68),(103,199+jitter*.3,24),(165+23*f,157+jitter,-48-57*f),
+              (232+57*f,73+41*f+jitter,-124-75*f),
+              (287+78*f,9+38*wave+jitter,-179-95*f),
+              (363+91*f,-68+39*wave+jitter,-238-118*f),
+              (394+100*f,-154+58*wave+jitter,-310-131*f),
+              (425+111*f,-282+78*wave+jitter*2,-370-141*f)]
+        lock(path,8.6 if j<3 else 2.2,1,i*1.73+.085*j,j>=3)
 # Fine lifted waves break up the outer silhouette in the crosswind.
 for i in range(56):
     a=rand(); f=rand(); phase=rand()*6.28
@@ -416,7 +448,7 @@ for i in range(56):
           (364+108*a,-94+118*f,-261),(453+125*a,-146+142*f,-347)]
     # Lift grouped, translucent wisps above the silhouette. Keep solid
     # sections down inside the main wave so they never read as stray cords.
-    path=[(x,y-(68+52*f)*(j/6)**1.45,z+13*sin(phase+j)) for j,(x,y,z) in enumerate(path)]
+    path=[(x,y-(47+36*f)*(j/6)**1.45,z+13*sin(phase+j)) for j,(x,y,z) in enumerate(path)]
     lock(path,2.5+rand()*3.5,.98,phase,True)
 frizz=material('Hair veil','241923')
 frizz.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.16
@@ -444,7 +476,30 @@ def print_color(x,y,z):
     if abs(petal-abs(sin(d*12.56))*.62)<.16 or d<.035:return .31,.16,.21
     if abs(petal-.87)<.08:return .36,.17,.22
     return 1,.8,.71
-grid('Tapa',576,32,wrap,cloth,True,print_color)
+# Bake the patterned repeat into UV space so fine motifs use mip filtering.
+tapa=grid('Tapa',288,32,wrap,cloth,True)
+uv=tapa.data.uv_layers.new()
+for poly in tapa.data.polygons:
+    i=poly.index%288
+    for loop in poly.loop_indices:
+        j,k=divmod(tapa.data.loops[loop].vertex_index,288)
+        uv.data[loop].uv=((i+(k!=i))/24,j/32)
+size=384
+pixels=np.ones((size,size,4),dtype=np.float32)
+for j in range(size):
+    for i in range(size):
+        p=wrap((i+.5)/(12*size),(j+.5)/size)
+        pixels[j,i,:3]=print_color(*p)
+v,u=np.mgrid[:size,:size]*pi/6
+threads=np.where(np.sin(u)*np.sin(v)>0,np.sin(u)**2,np.sin(v)**2)
+pixels[:,:,:3]*=(.80+.30*threads+rng.normal(0,.035,threads.shape))[:,:,None]
+pixels[:,:,:3]*=cloth.diffuse_color[:3]
+woven=bpy.data.images.new('Tapa weave',size,size)
+woven.pixels.foreach_set((pixels**(1/2.2)).ravel())
+woven.pack()
+node=cloth.node_tree.nodes.new('ShaderNodeTexImage')
+node.image=woven
+cloth.node_tree.links.new(node.outputs[0],cloth.node_tree.nodes.get('Principled BSDF').inputs[0])
 # Continuous upper body in the existing paddle pose. Blend the shoulder
 # girdle and tapered limbs before reducing the mesh for the game.
 def upper(u,v):
@@ -459,17 +514,29 @@ for s in (-1,1):
     shoulder=Vector((s*183,363,0))
     elbow=Vector((270,112,-85) if s>0 else (-193,134,177))
     wrist=Vector((447,63,-4) if s>0 else (94,267,265))
-    parts.append(oval('Shoulder',shoulder,(76,79,83),skin))
-    parts.append(oval('Joint',elbow,(56,56,56),skin))
-    for a,b,widths in [(shoulder,elbow,[74,72,65,60,56]),(elbow,wrist,[55,56,49,39,34])]:
+    # Sweep the deltoid and arm together. The cap meets the first ring at
+    # zero slope, without an intersecting sphere or a flat end on the shaft.
+    for a,b,widths,cap in [(shoulder,elbow,[78,78,74,69,65,62,60,57,56],80),
+                           (elbow,wrist,[56,56,54,48,41,36,34],56)]:
         direction=(b-a).normalized()
         right=direction.cross(Vector((0,0,1))).normalized()
         up=direction.cross(right)
         def limb(u,v):
             angle=2*pi*u
-            radius=interp([(0,)]+[(w,) for w in widths]+[(0,)],6*v)[0]
-            return a.lerp(b,max(0,min(1,(v*6-1)/4)))+radius*(right*cos(angle)+up*sin(angle))
-        parts.append(grid('Limb',32,30,limb,skin,True))
+            t=(v*56-12)/32
+            if t<0:
+                phi=t*32*pi/24
+                center=a+direction*(cap*sin(phi))
+                radius=widths[0]*cos(phi)
+            elif t>1:
+                phi=(t-1)*32*pi/24
+                center=b+direction*(widths[-1]*sin(phi))
+                radius=widths[-1]*cos(phi)
+            else:
+                center=a.lerp(b,t)
+                radius=interp([(w,) for w in widths],(len(widths)-1)*t)[0]
+            return center+radius*(right*cos(angle)+up*sin(angle))
+        parts.append(grid('Limb',48,56,limb,skin,True))
     # Grip in shaft coordinates, shared with paddleRig.ts.
     center=Vector((466,57,17) if s>0 else (113,261,286))
     shaft=Vector((353,-204,-269)).normalized()
@@ -510,6 +577,25 @@ polish=body.modifiers.new('Soften joins','SMOOTH')
 polish.factor=.88
 polish.iterations=6
 bpy.ops.object.modifier_apply(modifier=polish.name)
+# Relax only the deltoid-to-chest transition and elbow unions. Preserve
+# the wrist and grip, where the small finger separations carry the silhouette.
+blend=body.vertex_groups.new(name='Shoulder and elbow transitions')
+bands=[[] for _ in range(17)]
+elbows=(Vector((.270,.085,.112)),Vector((-.193,-.177,.134)))
+for vert in body.data.vertices:
+    x,z,y=vert.co
+    shoulder_dist=sqrt((abs(x)-.183)**2+(y-.363)**2+z*z)
+    elbow_dist=min((vert.co-elbows[0]).length,(vert.co-elbows[1]).length)
+    weight=max(smooth(.163,.086,shoulder_dist),smooth(.116,.061,elbow_dist))
+    if weight>.03:bands[round(16*weight)].append(vert.index)
+for i,indices in enumerate(bands):
+    if indices:blend.add(indices,i/16,'REPLACE')
+relax=body.modifiers.new('Blend shoulder and elbow contours','SMOOTH')
+relax.vertex_group=blend.name
+relax.factor=.8
+relax.iterations=54
+bpy.ops.object.modifier_apply(modifier=relax.name)
+body.vertex_groups.remove(body.vertex_groups['Shoulder and elbow transitions'])
 reduce=body.modifiers.new('Game density','DECIMATE')
 reduce.ratio=.073
 bpy.ops.object.modifier_apply(modifier=reduce.name)

@@ -21,10 +21,14 @@ const mirror=new T.PerspectiveCamera(),project=new T.Matrix4()
 const target=new T.WebGLRenderTarget(640,360)
 export const storm={value:0},night={value:0}
 export const trail=Array.from({length:32},()=>new T.Vector4())
+export const turtleWake=new T.Vector4(0,0,0,0)
 export const ripples=Array.from({length:6},()=>new T.Vector4(0,0,-20,0))
+// xy = locked strike, z = physical radius, w = warning phase
+export const dangerZone={value:new T.Vector4(0,0,0,0)}
+export const fireSource={value:new T.Vector4(0,0,0,0)}
 export const vortex={value:new T.Vector3()}
 export const blockade=Array.from({length:3},()=>new T.Vector4(0,0,0,0))
-const uniforms={time,hull,vortex,blockade:{value:blockade},storm,night,trail:{value:trail},ripples:{value:ripples}}
+const uniforms={time,hull,vortex,fireSource,dangerZone,turtleWake:{value:turtleWake},blockade:{value:blockade},storm,night,trail:{value:trail},ripples:{value:ripples}}
 // One wave spectrum drives the rendered surface, normals and buoyancy.
 // x and z frequencies, angular speed, amplitude, and offshore multiplier.
 const waves=[
@@ -172,7 +176,7 @@ export function environment(scene:T.Scene){
   return sqrt(second)-sqrt(nearest);
  }
  uniform float storm,night;
- varying vec3 world;uniform float time;uniform vec3 vortex;uniform vec4 blockade[3];uniform vec4 hull; uniform vec4 trail[32];uniform vec4 ripples[6]; uniform sampler2D reflection,shelf,rubble,relief;uniform mat4 project;
+ varying vec3 world;uniform float time;uniform vec3 vortex;uniform vec4 fireSource,dangerZone;uniform vec4 blockade[3];uniform vec4 hull; uniform vec4 trail[32];uniform vec4 ripples[6];uniform vec4 turtleWake; uniform sampler2D reflection,shelf,rubble,relief;uniform mat4 project;
  void main(){
  vec2 p=world.xz;
  vec3 eye=cameraPosition-world;
@@ -331,6 +335,15 @@ export function environment(scene:T.Scene){
  c=mix(c,mix(vec3(.98,.98,.94),vec3(.61,.72,.79),storm),coverage*(.18+.82*laceFoam));
  if(dot(d,d)<324.){
   float sprayFoam=0.;
+  vec2 relative=p-turtleWake.xy;
+  if(turtleWake.w>0. && dot(relative,relative)<5.){
+   vec2 axis=vec2(sin(turtleWake.z),cos(turtleWake.z));
+   vec2 localT=vec2(dot(relative,vec2(axis.y,-axis.x)),dot(relative,axis));
+   float d=length(localT/vec2(.95,1.23))+.038*(cells-.5);
+   c*=1.-.35*turtleWake.w*(1.-smoothstep(.81,1.36,d));
+   float edgeT=abs(d-1.025-.024*sin(time*3.+localT.x*5.));
+   sprayFoam+=.44*turtleWake.w*(1.-smoothstep(.0,.06,edgeT));
+  }
   for(int i=0;i<6;i++){
    vec4 splash=ripples[i];
    float seconds=time-splash.z;
@@ -405,6 +418,40 @@ export function environment(scene:T.Scene){
    vec3 lagoon=mix(vec3(.003,.007,.04),vec3(.008,.36,.43),smoothstep(3.,10.,radius));
    lagoon+=vec3(.48,.99,1.)*froth*smoothstep(3.,8.,radius);
    linearSea=mix(linearSea,lagoon,vortex.z*(1.-smoothstep(8.,12.,radius)));
+  }
+ }
+ if(fireSource.w>0.){
+  vec3 ray=fireSource.xyz-world;
+  float falloff=fireSource.w/(1.+.005*dot(ray,ray));
+  vec3 toward=normalize(ray);
+  float hot=max(0.,dot(r,toward));
+  float spark=pow(hot,42.)*2.1+pow(hot,7.)*.58;
+  float scatter=.27*max(0.,dot(normal,toward))*(.56+froth);
+  linearSea+=falloff*(vec3(1.,.075,.008)*(scatter+spark)+vec3(1.,.45,.044)*pow(hot,140.)*3.);
+ }
+ if(dangerZone.z>0.){
+  vec2 offset=world.xz-dangerZone.xy;
+  float radius=length(offset);
+  float edge=radius-dangerZone.z;
+  if(edge<1.4){
+   bool lava=dangerZone.w>=2.;
+   float progress=dangerZone.w-(lava?2.:0.);
+   float warning=1.-smoothstep(1.,1.36,progress);
+   // Aerated patches drift with the chop. Only the falloff uses the
+   // collision radius, so there is no solid contour on the water.
+   float urgency=smoothstep(.0,.96,progress);
+   vec2 churn=offset+normal.xz*.31;
+   float swell=fb(churn*1.84-vec2(.42,.31)*time);
+   float bubbles=fb(churn*8.6+swell*3.2+vec2(.71,-.48)*time);
+   float field=1.-smoothstep(-.72,.32,edge+.52*(swell-.5));
+   float frothMask=smoothstep(.52,.79,swell*.58+bubbles*.48+froth*.14);
+   float wash=warning*field*(.54+.38*urgency);
+   vec3 spray=lava?vec3(1.,.79,.54):vec3(.68,.91,1.);
+   linearSea=mix(linearSea,spray,wash*frothMask);
+   if(lava){
+    float heat=smoothstep(.32,.82,swell+.18*bubbles);
+    linearSea+=vec3(.54,.115,.014)*wash*heat*(.26+.74*urgency);
+   }
   }
  }
  gl_FragColor=vec4(linearSea,1.);

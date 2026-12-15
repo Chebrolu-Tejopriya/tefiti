@@ -1,6 +1,7 @@
+import {turtle} from './turtle'
 import * as T from 'three'
-import {wave} from './ocean'
-import {dist,drumStage,villageHuts,type Point} from './helm'
+import {wave,turtleWake} from './ocean'
+import {reef,dist,drumStage,villageHuts,type Point} from './helm'
 import {rayPath,shells,sites} from './story'
 
 const V=T.Vector3
@@ -26,38 +27,50 @@ function halo(parent:T.Group,color:number,size:number){
  }))
  parent.add(m);return m
 }
-function turtle(){
- const root=new T.Group(),net=new T.Group(),head=new T.Group(),fins:T.Group[]=[]
- root.add(net,head);head.position.set(0,.17,-1)
- oval(root,0xe5bd74,[0,0,0],[.95,.38,1.2])
- oval(root,0x38593b,[0,.12,0],[.94,.51,1.18])
- for(let i=0;i<12;i++){
-  const a=i*2.399,r=Math.sqrt(i/13)
-  const plate=oval(root,i%2?0x898042:0x627541,[.78*r*Math.cos(a),.15+.49*Math.sqrt(1-r*r),1.02*r*Math.sin(a)],[.29,.054,.34])
-  plate.rotation.set(.54*r*Math.sin(a),0,-.55*r*Math.cos(a))
- }
- oval(head,0x629765,[0,.11,-.24],[.39,.32,.46])
- oval(head,0xe5ce83,[0,-.02,-.33],[.345,.19,.39])
- for(const s of [-1,1]){
-  oval(head,0x261f1a,[s*.29,.2,-.48],[.091,.105,.098])
-  oval(head,0xffffff,[s*.321,.242,-.56],[.026,.026,.026],true)
-  oval(head,0x273e31,[s*.092,.16,-.68],[.023,.022,.024])
-  const fin=new T.Group()
-  fin.position.set(s*.63,.02,-.46);root.add(fin);fins.push(fin)
-  oval(fin,0x448575,[s*.56,0,-.08],[.81,.105,.26]).rotation.y=.43*s
-  oval(root,0x498176,[s*.57,.02,.93],[.25,.09,.47]).rotation.y=s*.3
-  for(let i=0;i<3;i++){
-   const a=i*.42-.43
-   strand(net,0xe84a28,[[-1.37,.02,a+s*.56],[-.64,.55,a+s*.25],[0,.78,a],[.65,.58,a-s*.25],[1.35,.05,a-s*.56]],.028)
-  }
- }
- return {root,animate(t:number,freed:number,progress:number){
-  fins.forEach((fin,i)=>fin.rotation.z=(i?1:-1)*(.15+.39*Math.sin(t*(freed?4:2))))
-  head.rotation.y=.31*Math.sin(1.8*t);head.rotation.x=.24+.16*Math.sin(2.7*t)
-  net.children.forEach((m,i)=>m.visible=i%3>=progress&&!freed)
-  root.rotation.y=-2.57+.2*Math.sin(t)
-  root.rotation.x=.08*Math.sin(t*2)-.3*Math.min(1,freed)
- }}
+// Turbulent rising plume behind the silhouette, lit from below by the reef.
+function smokeColumn(){
+ const mat=new T.ShaderMaterial({
+  uniforms:{time:{value:0},heat:{value:0},surge:{value:0}},transparent:true,depthWrite:false,
+  vertexShader:`varying vec2 v;
+   void main(){v=uv;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);
+    p.xy+=position.xy*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*p;}`,
+  fragmentShader:`varying vec2 v;uniform float time,heat,surge;
+   float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+   float noise2(vec2 p){
+    vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+   }
+   float billow(vec2 p){
+    float d=0.,a=.55;
+    for(int i=0;i<6;i++){d+=a*abs(noise2(p)-.5)*2.;p=mat2(1.72,-1.19,1.19,1.72)*p+2.5;a*=.51;}
+    return d;
+   }
+   void main(){
+    vec2 p=v*vec2(6.,8.)-vec2(3.,2.);
+    p.x-=.12*p.y+.09*sin(p.y*2.+time*.27);
+    vec2 q=p-vec2(0.,time*.38);
+    vec2 curl=vec2(noise2(q*1.6+time*.1),noise2(q*1.9-time*.13))-.5;
+    vec2 flow=q*2.4+curl*.51;
+    float f=billow(flow*1.65);
+    float lobes=noise2(flow*1.8+f*.31);
+    float heightF=.61*lobes+.65*f;
+    float shadow=noise2(flow*1.8+f*.31+vec2(.26,.21));
+    float lit=clamp(.15+1.7*(lobes-shadow)+.45*f,0.,1.);
+    float spread=.81+.37*max(0.,p.y)+surge*1.22;
+    float edge=abs(p.x)/spread+.82*(1.-heightF);
+    float density=(1.-smoothstep(1.12,1.46,edge))*smoothstep(-1.85,-.55,p.y);
+    density*=smoothstep(0.,.16,min(v.x,1.-v.x))*(1.-smoothstep(.66,1.,v.y));
+    float silver=lit*smoothstep(.35,.9,heightF)*(.21+.79*smoothstep(.2,1.2,edge));
+    vec3 ash=mix(vec3(.028,.019,.034),vec3(.38,.36,.42),silver+.1*f);
+    ash+=vec3(1.,.15,.018)*(.30+.58*heat)*exp(-length(p-vec2(0.,.64))*1.95)*(.14+lit*heightF);
+    ash*=1.-surge*.52;
+    ash+=vec3(.88,.072,.011)*surge*pow(heightF,3.)*exp(-abs(p.y-.12)*1.3);
+    gl_FragColor=vec4(ash,density);
+   }`
+ })
+ const mesh=new T.Mesh(new T.PlaneGeometry(65,72),mat)
+ mesh.position.set(0,12,-5)
+ return mesh
 }
 function spirit(){
  const root=new T.Group(),geo=new T.PlaneGeometry(1,1,72,32)
@@ -165,23 +178,21 @@ export function scenery(scene:T.Scene){
  eruption.position.set(-10,12,-624)
  scene.add(eruption)
  const flare=halo(eruption,0xff5315,40)
+ const ash=smokeColumn()
+ eruption.add(ash)
  const answer=new T.Group();scene.add(answer)
  halo(answer,0xffbd53,22)
  let freed=0
- return (t:number,dt:number,p:Point,ids:number[],done:number[],found:number[],task:number,progress:number,lead:Point,beat:number)=>{
+ return (t:number,dt:number,p:Point,ids:number[],done:number[],found:number[],task:number,progress:number,lead:Point,beat:number,fireHeat:number,reefScale:number,surge:number)=>{
   const released=done.includes(1)
   freed=released?freed+dt:0
-  const f=Math.min(freed,12)
-  const x=114+f*1.4,z=-161-f*2
-  animal.root.visible=dist(p,sites[1])<110&&f<12
-  // Once released the turtle can dive under a crossing hull.
-  const dive=Math.min(1,f)*(1-T.MathUtils.smoothstep(Math.hypot(x-p.x,z-p.z),5,8))
-  animal.root.position.set(x,wave(x,z,t)+.24-.09*f*f-2.8*dive,z)
-  animal.animate(t,freed,task===1?progress:0)
+  animal.root.visible=dist(p,sites[1])<110&&freed<12
+  if(animal.root.visible)animal.animate(t,dt,freed,task===1?progress:0,p)
+  else turtleWake.w=0
   ray.root.visible=ids.includes(5)
   const pass=1-T.MathUtils.smoothstep(Math.hypot(lead.x-p.x,lead.z-6-p.z),5,10)
   ray.root.position.set(lead.x,wave(lead.x,lead.z,t)+1.52+.5*Math.sin(t*2)-5*pass,lead.z-6)
-  const next=rayPath[Math.min(rayPath.length-1,progress+1)]
+  const next=rayPath[task===5?Math.min(rayPath.length-1,progress+1):1]
   const turn=Math.atan2(lead.x-next.x,lead.z-next.z)-ray.root.rotation.y
   ray.root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*3)
   ray.mat.uniforms.clock.value=t
@@ -203,15 +214,22 @@ export function scenery(scene:T.Scene){
     g.children[j].position.set(1.1*Math.cos(a),.94*Math.sin(j+t*1.7),1.1*Math.sin(a))
    }
   })
+  eruption.position.set(reef.x,12,reef.z)
   eruption.visible=embers.visible=!done.includes(6)
   const pulse=Math.pow(.5+.5*Math.sin(t*.93),8)
-  flare.scale.setScalar(.56+.69*pulse)
+  flare.scale.setScalar(.55+.55*fireHeat)
+  flare.position.set(0,-9,-2)
+  ash.scale.setScalar(reefScale)
+  ash.position.set(0,24*reefScale-12,-6*reefScale)
+  ash.material.uniforms.time.value=t
+  ash.material.uniforms.heat.value=fireHeat
+  ash.material.uniforms.surge.value=surge
   embers.material.size=.18+.31*pulse
   if(embers.visible){
    for(let i=0;i<xyz.count;i++){
     const h=(t*(1+i%4*.38)+i*1.71)%29
     const spread=4+.36*h
-    xyz.setXYZ(i,-10+Math.sin(i*17)*spread+Math.sin(h+i),h*(1+.72*pulse),-624+Math.sin(i*57)*7+.23*h)
+    xyz.setXYZ(i,reef.x+Math.sin(i*17)*spread+Math.sin(h+i),h*(1+.72*pulse),reef.z+Math.sin(i*57)*7+.23*h)
    }
    xyz.needsUpdate=true
   }

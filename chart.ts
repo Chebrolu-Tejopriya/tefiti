@@ -1,3 +1,4 @@
+import {symbols} from './emblems'
 import {bounds,clamp,dist,Helm,shores,patrol,route,type Point} from './helm'
 import {sites,shells,rayPath} from './story'
 
@@ -6,7 +7,7 @@ export function chart(helm:Helm){
  const mini=document.querySelector<HTMLCanvasElement>('#radar')!
  const chart=document.querySelector<HTMLElement>('#chart')!
  const ctx=canvas.getContext('2d')!,radar=mini.getContext('2d')!
- let target:Point={x:0,z:0},active:number[]=[],done:number[]=[],collected:number[]=[]
+ let target:Point={x:0,z:0},active:number[]=[],done:number[]=[],collected:number[]=[],medals:number[]=[]
  let cursor:Point={x:0,z:0},moving=false
  let points:Point[]=[],chosen=-1,scale=1,landscape=true
  const dx=bounds.right-bounds.left,dz=bounds.bottom-bounds.top
@@ -99,6 +100,13 @@ export function chart(helm:Helm){
  function marker(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,color:string){
   ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=color;ctx.fill()
  }
+ // Draw once in a common 24-unit square. The chart sets the ink by quest state.
+ const emblems=symbols.map(d=>new Path2D(d))
+ const shellIcon=new Path2D('M8 21L2 11Q0 5 6 5Q9 0 12 3Q16 0 18 5Q24 5 22 11L16 21ZM7 7L10 17M12 5V17M17 7L14 17')
+ function emblem(path:Path2D,x:number,y:number,size:number,ink:string){
+  ctx.save();ctx.translate(x,y);ctx.scale(size/24,size/24);ctx.translate(-12,-12)
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=2.4;ctx.strokeStyle=ink;ctx.stroke(path);ctx.restore()
+ }
  function ship(ctx:CanvasRenderingContext2D,x:number,y:number,angle:number){
   ctx.save();ctx.translate(x,y);ctx.rotate(angle)
   ctx.fillStyle='white';ctx.strokeStyle='#092c40';ctx.lineWidth=2
@@ -152,9 +160,8 @@ export function chart(helm:Helm){
   shells.forEach((p,i)=>{
    if(collected.includes(i))return
    const [a,b]=project(p)
-   ctx.save();ctx.translate(a,b);ctx.rotate(Math.PI/4)
-   ctx.fillStyle=i===via?'#ffda70':'#a4faff';ctx.strokeStyle='#072b46';ctx.lineWidth=1.4
-   ctx.fillRect(-4,-4,8,8);ctx.strokeRect(-4,-4,8,8);ctx.restore()
+   marker(ctx,a,b,7,'#062c3e')
+   emblem(shellIcon,a,b,13,i===via?'#ffda70':'#a4faff')
   })
   const compact=scale<.56
   sites.forEach((_,i)=>{
@@ -166,14 +173,21 @@ export function chart(helm:Helm){
    marker(ctx,a,b,r+1.5,ink);marker(ctx,a,b,r,'#062c3e')
    ctx.fillStyle=ink;ctx.textAlign='center'
    ctx.font='bold '+(compact?12:16)+'px Georgia'
-   ctx.fillText(complete?'✓':['✦','≋','ϟ','♫','⚓','✧','▲','♥','☠','♋','◎'][i],a,b+(compact?4:5))
-   ctx.font='bold '+(compact?10:Math.min(16,11+scale*3))+'px Georgia'
+   if(complete)ctx.fillText(medals.includes(i)?'★':'✓',a,b+(compact?4:5))
+   else emblem(emblems[i],a,b,r*1.66,ink)
+   ctx.font=compact?'bold 10px Georgia':Math.min(14,10+scale*2)+'px Motunui, Georgia'
    const label=names[i],pad=ctx.measureText(label).width/2+4
-   const tx=clamp(a,pad,w-pad),ty=b+(i===3||i===5||i===10||i===9?-r-6:r+13)
+   // The fire ridge and cyclone sit almost directly above one another in portrait.
+   const side=!landscape&&(i===6||i===10)
+   const tx=clamp(side?a+(i===6?-1:1)*(r+pad+2):a,pad,w-pad)
+   const ty=side?b+4:b+(i===3||i===5||i===10||i===9?-r-6:r+13)
    ctx.lineWidth=4;ctx.strokeStyle='#06283b';ctx.strokeText(label,tx,ty);ctx.fillText(label,tx,ty)
   })
   ctx.textAlign='left';ctx.fillStyle='#ffe5ae';ctx.font='bold '+(compact?9:11)+'px Arial'
-  ctx.fillText('✦ Open    ✓ Done    ◆ Shell    · · · Path',10,h-10)
+  ctx.fillText('✦ Open    ✓ Done',10,h-10)
+  const keyX=ctx.measureText('✦ Open    ✓ Done').width+24
+  emblem(shellIcon,keyX,h-14,12,'#a4faff')
+  ctx.fillText('Shell    · · · Path',keyX+9,h-10)
   if(points.length){
    const [a,b]=project(points.at(-1)!)
    ctx.strokeStyle='#ffe6a3';ctx.lineWidth=2;ctx.beginPath();ctx.arc(a,b,compact?13:18,0,Math.PI*2);ctx.stroke()
@@ -191,8 +205,8 @@ export function chart(helm:Helm){
   const p=landscape?{x:bounds.left+v,z:bounds.bottom-u}:{x:bounds.left+u,z:bounds.top+v}
   pick(p)
  }
- function update(p:Point,ids:number[],visited:number[],found:number[]){
-  target=p;active=ids;done=visited;collected=found
+ function update(p:Point,ids:number[],visited:number[],found:number[],earned:number[]=[]){
+  target=p;active=ids;done=visited;collected=found;medals=earned
   radar.setTransform(2,0,0,2,0,0);radar.clearRect(0,0,140,140)
   radar.save();radar.translate(70,70);radar.rotate(-helm.heading)
   const k=.55
@@ -215,7 +229,7 @@ export function chart(helm:Helm){
   if(active.length>1)for(const i of active)branches.set(i,[helm,...route(helm,position(i))])
   const list=document.querySelector('#places')!
   list.replaceChildren()
-  document.querySelector('#chapters')!.textContent=done.length+'/'+sites.length+' EVENTS   ·   '+collected.length+'/10 SHELLS'
+  document.querySelector('#chapters')!.textContent=done.length+'/'+sites.length+' EVENTS   ·   '+collected.length+'/10 SHELLS · ★ '+medals.length+'/6'
   for(const i of active){
    const button=document.createElement('button')
    button.textContent=names[i];button.onclick=()=>select(i===5?target:sites[i],i);list.append(button)

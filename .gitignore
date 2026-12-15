@@ -4,3 +4,4 @@ dist/
 !terrain/*.jpg
 .voice-work/
 !art-direction/frames/*.jpg
+!story/*.jpg

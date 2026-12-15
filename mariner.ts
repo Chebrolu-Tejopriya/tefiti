@@ -30,8 +30,11 @@ export function mariner(){
  root.position.set(-.85,.675,.48);root.rotation.y=Math.PI
  root.scale.setScalar(1.16)
  const legs:T.Group[]=[]
+ // Cache the bind pose and ankle mask once. The deck contact patch stays fixed.
+ const flexLegs:Array<(sideShift:number,drop:number,forward:number)=>void>=[]
  for(const s of [-1,1]){
   const limb=new T.Group()
+  limb.name=s<0?'PortLeg':'StarboardLeg'
   legs.push(limb)
   const x=s*.133,z=-s*.079
   oval(limb,skin,[x,-.642,z+.034],[.068,.056,.136])
@@ -39,6 +42,22 @@ export function mariner(){
   leg.position.set(x,-.7,z)
   leg.rotation.z=s*.092
   batch(limb);limb.position.y=.7;root.add(limb)
+  const geometry=(limb.children[0] as T.Mesh).geometry
+  const pos=geometry.attributes.position,rest=pos.clone()
+  const flex:{i:number,u:number,knee:number}[]=[]
+  for(let i=0;i<pos.count;i++){
+   const u=T.MathUtils.smoothstep(rest.getY(i)+.7,.13,.7)
+   if(u>0)flex.push({i,u,knee:4*u*(1-u)})
+  }
+  flexLegs.push((sideShift,drop,forward)=>{
+   const bend=Math.sqrt(.31*drop)*(.76-.19*s*sideShift/.06)
+   for(const {i,u,knee} of flex){
+    pos.setXYZ(i,rest.getX(i)+sideShift*u+s*knee*bend*.16,
+     rest.getY(i)-drop*u,rest.getZ(i)+forward*u+knee*bend)
+   }
+   pos.needsUpdate=true
+   geometry.computeVertexNormals()
+  })
  }
  // Two staggered woven panels with cutwork and a grass fringe.
  form(root,0xd8a969,[[.335,.304,.267],[.59,.266,.238],[.91,.196,.16]],.105)
@@ -61,6 +80,10 @@ export function mariner(){
   petal.rotation.set(0,a,.64,'YXZ')
  }
  batch(root)
+ const skirt=root.children[root.children.length-1]
+ const hip=new T.Group()
+ hip.name='Pelvis'
+ root.add(hip);hip.add(skirt);skirt.position.y=-.96
  torso.position.y=.96;root.add(torso)
  const proxy=new T.Group()
  torso.add(proxy)
@@ -137,17 +160,34 @@ export function mariner(){
  torso.add(band)
  const {head,animate}=navigatorHead(torso,proxy,rig.bind)
  head.position.y=.67;torso.add(head)
- let glance=1,previous=0
+ let glance=1,previous=0,lean=0,rock=0,heel=0,swing=0,drag=0
  const bladeEnd=tip.clone().addScaledVector(direction,.77),contact=new V()
- return {root,head,paddle,ready:()=>!proxy.visible||head.userData.loadFailed,bladeEnd:()=>paddle.localToWorld(contact.copy(bladeEnd)),pose(t:number,turn:number,idle:boolean,speed:number,shot?:number,swim=false,swimPitch=0){
+ return {root,head,paddle,ready:()=>!proxy.visible||head.userData.loadFailed,bladeEnd:()=>paddle.localToWorld(contact.copy(bladeEnd)),pose(t:number,turn:number,idle:boolean,speed:number,shot?:number,swim=false,swimPitch=0,roll=0,pitch=0){
   const cycle=t*1.63,dt=T.MathUtils.clamp(t-previous,0,.1)
   glance=T.MathUtils.damp(glance,idle?1:0,3,dt);previous=t
   const {pull,lift,phase}=rig.stroke(dt,proxy.visible?0:speed,turn,glance,swim)
+  // Load the front leg on the catch. The hips initiate the pull, then the
+  // shoulders unwind while the hem and pendant continue behind the motion.
+  const damp=T.MathUtils.damp,clamp=T.MathUtils.clamp
+  lean=damp(lean,swim?0:turn,6,dt)
+  rock=damp(rock,swim?0:clamp(roll,-.26,.26),7,dt)
+  heel=damp(heel,swim?0:clamp(pitch,-.23,.23),6,dt)
+  const load=Math.max(0,-lift*.86+pull*.48)
+  const shift=swim?0:.033*lean+.07*rock+.021*pull+.006*Math.sin(cycle)
+  const drop=swim?0:.008+.042*load+.029*Math.abs(lean)+.07*Math.abs(heel)
+  const reach=swim?0:.028*lift-.021*pull+.067*heel
+  for(const flex of flexLegs)flex(shift,drop,reach)
+  hip.position.set(shift,.96-drop,reach)
+  drag=damp(drag,.11*lean+.095*pull-.043*lift,5,dt)
+  hip.rotation.set(swim?.07*Math.sin(phase):-.65*reach,drag,.68*shift-.067*drag)
+  torso.position.copy(hip.position)
+  torso.position.y+=.004*Math.sin(cycle-.38)
   // Pivot at the cord so the shell swings independently of the torso.
-  pendant.rotation.z=.13*turn+.064*pull+.021*Math.sin(t*2.8)
+  swing=damp(swing,.14*lean+.088*pull+.055*lift+.19*rock,6,dt)
+  pendant.rotation.z=swing+.021*Math.sin(t*2.8)
   pendant.position.set(.344*Math.sin(pendant.rotation.z),.344*(1-Math.cos(pendant.rotation.z)),.002*(lift+1))
-  torso.rotation.set(-.04+.023*Math.cos(cycle)+.058*pull,-.18+.65*glance+.04*Math.sin(cycle)+turn*.21+.083*pull,.026*Math.sin(cycle)+turn*.15+.037*lift)
-  head.rotation.y=.60+.66*glance+.048*Math.sin(t*.74)-turn*.47-.052*pull
+  torso.rotation.set(-.04+.023*Math.cos(cycle)+.083*pull-.058*lift+.38*heel,-.18+.65*glance+.04*Math.sin(cycle)+lean*.21+.14*pull+.032*lift,.026*Math.sin(cycle)+lean*.14+.051*lift+.48*rock)
+  head.rotation.y=.60+.66*glance+.048*Math.sin(t*.74)-lean*.47-.085*pull
   for(let j=0;j<=28;j++){
    const a=j/28
    for(let i=0;i<=8;i++){
@@ -159,7 +199,7 @@ export function mariner(){
    }
   }
   silk.attributes.position.needsUpdate=true;silk.computeVertexNormals()
-  head.rotation.x=.044+.042*Math.cos(t*1.37)-.039*pull
+  head.rotation.x=.044+.042*Math.cos(t*1.37)-.061*pull-.24*heel
   for(let i=0;i<legs.length;i++)legs[i].rotation.x=swim?.31*Math.sin(2*phase+i*Math.PI):0
   if(swim){
    torso.rotation.set(-.04,.18*Math.sin(phase),.11*Math.cos(phase))
@@ -167,7 +207,8 @@ export function mariner(){
    head.rotation.y=-.24*Math.sin(phase)
    band.visible=false
   }else band.visible=true
-  animate(t,turn,dt,speed,shot)
+  animate(t,lean,dt,speed,shot)
+  head.rotation.z-=.31*rock+.023*lift
   return phase
  }}
 }

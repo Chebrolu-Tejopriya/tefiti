@@ -9,7 +9,7 @@ D=Path(__file__).resolve().parent
 bpy.ops.wm.read_factory_settings(use_empty=True)
 random.seed(913)
 rand=random.uniform
-wood=['703B2C','87482D','9E5532','9B6442','61342C','B87544']
+wood=['49302C','674030','896047','936C49','432B26','A8774B']
 rope='E3B572'
 dark='3A2422'
 red='B73821'
@@ -183,6 +183,51 @@ def banner(a,b,depth):
             f=(j+.25+.5*u+(1-2*u)*v*.24)/9
             return V(a).lerp(V(b),f)+V((0,-2.68*f*(1-f)-depth*v,.19*v))
         grid(2,3,pennant,[red,bone,'D47821'][j%3],'Fronds')
+def crest(x,y,z,h,side):
+    # Swept, tapered ivory ornament with a bound root.
+    def spine(t):
+        return V((x+side*h*(.35*t-.41*t*t),y+h*t,z+h*(.33*t-.46*t*t)))
+    for j in range(12):
+        t=j/12
+        r=.085*h
+        spar(spine(t),spine(t+1/12),r*(1-t)**.72,'EAC491' if j<4 else 'FFF0CC',r*max(0,1-t-1/12)**.72,n=12)
+    for j in range(4):
+        t=.03*j
+        spar(spine(t),spine(t+.03),r*(1.07-t),rope if j%2 else red,n=12)
+
+def lattice(a,b,depth):
+    # A drooping woven net beneath the forward catwalk.
+    def knot(i,j):
+        u=i/16
+        return V(a).lerp(V(b),u)-V((0,depth*j/6+.55*sin(pi*u),-.15*sin(pi*j/6)))
+    for j in range(6):
+        for i in range(1 if j%2 else 0,17,2):
+            for k in (-1,1):
+                if 0<=i+k<=16:spar(knot(i,j),knot(i+k,j+1),.027,rope,n=4)
+
+def bridge(a,b,n,dip):
+    # Slatted walks between offset galleries, with independently sagging handrails.
+    def point(t,side=0,lift=0):
+        return V(a).lerp(V(b),t)+V((0,lift-dip*4*t*(1-t),side*.54))
+    for j in range(n):
+        t=j/n
+        spar(point(t,-1),point(t,1),.113,wood[j%5])
+    for side in (-1,1):
+        for j in range(5):
+            t=j/5
+            spar(point(t,side,-.14),point(t,side,.94),.057,wood[1])
+            line(point(t,side,.85),point(t+.2,side,.85),.13,.036)
+        line(point(0,side,-.09),point(1,side,-.09),dip,.075,count=n)
+
+def streamers(x,y,z,w,length):
+    spar((x-w*.6,y,z),(x+w*.6,y,z),.075,wood[2])
+    for j in range(5):
+        depth=length*(.68+.32*sin(1.34*j+.1)**2)
+        def strip(u,v):
+            t=(j+u*.98)/5
+            return x+w*(t-.5)+.26*v*v,y-depth*v+.16*v**8*sin(7*u+j),z+.06*sin(t*13)+.12*v
+        grid(3,11,strip,['8B201A','C34622','E5AE67','A22B18','721D15'][j],'Streamers')
+
 def build(name,index):
     global bins
     bins={}
@@ -212,15 +257,56 @@ def build(name,index):
             line((-5.47,9.1+k*.39,2.1),(-7,3.3,5.3-k*.43),.23)
             line((4.97,11.3+k*.39,1.27),(7,3.3,5.3-k*.43),.26)
         mast(-1.16,12.8,-1.8,8.2)
-        sail(-4,7,-2.6,-1,7.8,10.6,'D75826')
-        sail(2.8,5,-2.8,1,7.2,8.42,'F29238')
-        sail(.26,12,-3,1,4.56,6.22,'D9702F')
+        sail(-4.1,8.6,-2.6,-1,6.1,8.1,'E9BB7A')
+        sail(-4.5,5.2,-1.4,-1,4.78,5.24,'BB5231')
+        sail(3.5,5,-2.8,1,7.2,8.42,'D59760')
+        sail(.26,12,-3,1,5.56,7.32,'995737')
         for x,y,z,h,dx in [(-3,12.8,-.1,6,-1.4),(5,3.36,0,9,2.1),(-5,3.3,1,9,-2.45),(2,8,-3,7,.67)]:palm(x,y,z,h,dx)
-        for s in [-1,1]:
+        # The high forward spars rake out from the hull and frame the central tower.
+        for side in (-1,1):
+            foot=V((side*2.91,3.2,5.05))
+            tip=V((side*8.26,15.23+side*.76,6.12))
+            spar(foot,tip,.239,wood[0],.094,n=12)
+            for f in [.12,.31,.57,.82,.96]:
+                for k in range(3):
+                    v=f+.007*k
+                    spar(foot.lerp(tip,v),foot.lerp(tip,v+.006),.275-.136*f,rope,n=10)
+            line(tip,(-.8,20.9,-1.2),1.47,.049)
+            line(tip,(side*6.65,3.17,4.11),.4,.052)
+            banner(tip,(side*2.3,8.85,2.4),1.25)
+            streamers(side*4.52,6.5,4.52,1.4,2.8)
+            streamers(side*2.51,12.81,1.48,1.18,2.28)
+            streamers(tip.x,tip.y,tip.z,1.19,2.15)
+            crest(side*1.83,3.15,7.19,3.93,side)
+        bridge((-4.81,8.21,2.57),(4.99,10.11,.57),30,1.03)
+        bridge((-3.58,12.79,1.38),(4.61,10.18,.62),26,.71)
+        # Narrow, leaning crown above the three staggered deck levels.
+        lookout(-1.36,-1.2,12.78,4.8,4.25,4.95,.86)
+        mast(-.4,17.76,-1.2,5.3)
+        palm(-1.92,17.84,-1.29,5.5,-1.5)
+        sail(-.38,16.64,-1.7,-1,3.75,5.28,'F1C995')
+        banner((-.88,22.4,-1.26),(5.1,10.4,.2),.81)
+        deck(.25,4.84,5.71,6.9,1.75)
+        lattice((-3.2,4.81,6.64),(3.7,4.81,6.64),1.32)
+        for side in [-1,1]:
+            for j in range(3):
+                crest(side*(3.88+j*1.23),3.22,5.68-j*.45,4.17+j*1.22,side)
+            crest(-.48+side*1.9,17.75,.38,2.6,side)
+            line((-.4,22.85,-1.2),(side*6.95,3.2,5),1.5,.054)
+            line((-.4,18.1,.45),(side*6.3,6.3,4.7),.86,.047)
+            spar((side*3.16,3.12,4.12),(side*3.4,4.95,6.5),.16,wood[2])
+            spar((side*1.4,3.18,5.9),(side*3.38,4.9,6.42),.12,wood[3])
+            banner((side*3.38,5.66,6.55),(side*6.63,3.69,5.94),.65)
             for j in range(4):
-                a=(s*(2.65+j*1.14),3.21,4.91-j*.58)
-                spar(a,(a[0]+s*1.16,6+j*.89,a[2]+2.03),.28,bone,.032)
-            line((-1.7,20,-1),(s*7,3.2,5),1.5)
+                y=7.3+j*1.55
+                line((side*5.1,y,1.7),(side*3.2,y+.68,2.9),.27,.044)
+        for j in range(7):
+            x=-2.72+j*.97
+            spar((x,4.3,6.72),(x,4.76,6.72),.085,dark)
+            ball((x,4.39,6.79),(.38,.4,.1),wood[j%4])
+            ball((x,4.39,6.87),(.31,.32,.055),red if j%2 else bone)
+            ball((x,4.39,6.92),(.19,.2,.036),dark)
+            ball((x,4.39,6.95),(.088,.09,.022),bone)
     else:
         s=index-1
         mast(s,2.4,-2,10 if s<0 else 8)
@@ -232,6 +318,16 @@ def build(name,index):
         else:
             sail(.5,5,-3,1,3.1,4.2,'F4B450')
             palm(-1.74,2.6,-1,5.6,-1.3)
+        for k in [-1,1]:
+            crest(k*2.77,2.57,3.54,2.44 if k==s else 1.7,k)
+        lattice((-2.8,2.54,4.06),(2.8,2.54,4.06),.72)
+        streamers(2.88*s,3.14,4.26,1.03,1.83)
+        if s>0:
+            for k in range(4):
+                crest(.77*k-1.1,5.87,-2.26,3.4+.44*k,1)
+            sail(1.2,4.31,-2.6,-1,3.5,4.65,'C59A65')
+        else:
+            banner((-1,11.67,-2),(-3.16,4.8,3.4),.89)
         for j in range(3):cargo((2.65-.84*j)*s,2.67,1.82)
         banner((s,10 if s<0 else 8,-1.4),(s*3.3,3.56,3.87),.68)
         for j in range(3):line((s,9.6+j*.43,-1.5),(-s*3.32,3.4,3.23-.57*j),.44)
