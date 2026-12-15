@@ -41,6 +41,25 @@ export function cascade(){
     #include <colorspace_fragment>
    }`
  })))
+ // Separate rivulets detach from the lip and spread as they accelerate.
+ const veil=new T.PlaneGeometry(1,1,80,36)
+ const vp=veil.attributes.position,st=veil.attributes.uv
+ for(let i=0;i<vp.count;i++){
+  const u=st.getX(i),v=1-st.getY(i)
+  vp.setXYZ(i,(u-.5)*(5.85+v*2.4),13.28*(1-v*v),-2.19+4.35*v+.25*Math.sin(22*u)*v)
+ }
+ group.add(new T.Mesh(veil,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time,storm},
+  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:noise+`uniform float time,storm;varying vec2 v;void main(){
+   float t=1.-v.y;
+   float u=v.x+.015*sin(17.*t+v.x*8.-time*2.)*t;
+   float jet=fb(vec2(u*44.,t*1.6));
+   float drop=fb(vec2(195.*u,42.*(t-time*.68)));
+   float edge=smoothstep(.0,.12,min(u,1.-u));
+   gl_FragColor=vec4(mix(vec3(1.,.99,.95),vec3(.31,.47,.65),storm),edge*smoothstep(.49,.78,jet+.38*(drop-.45))*.79);
+  }`
+ })))
  const spray=new T.BufferGeometry()
  const points=[]
  for(let i=0;i<260;i++)points.push(Math.random()*8-4,Math.random(),Math.random()*3)

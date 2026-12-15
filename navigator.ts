@@ -28,6 +28,7 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
     mat.transparent=true
     mat.opacity=1
     mat.depthWrite=false
+    mat.side=T.DoubleSide
     mat.forceSinglePass=true
    }
    if(mat.name==='Porcelain')mat.color.setRGB(.58,.49,.41)
@@ -72,12 +73,18 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
      vec3 a=mix(guides[k],guides[k+1],fract(along));
      vec3 b=mix(guides[k+7],guides[k+8],fract(along));
      float phase=3.1*time-6.8*u+seed;
-     float flutter=sin(phase*1.53)+.52*sin(phase*2.62+seed);
+     float flutter=sin(phase*1.42)+.29*sin(phase*2.1+seed);
      float wisp=smoothstep(.21,.48,position.x)*smoothstep(-.28,-.08,position.y);
-     transformed.y-=wisp*(.082+.032*sin(seed*12.));
+     // Give the ends a lift proportional to wind exposure, with a delayed ripple.
+     float lift=free*v*smoothstep(-.08,.33,position.x);
+     transformed.y+=lift*(.041+.019*sin(phase*.54)+.018*breeze);
+     transformed.y-=wisp*(.01+.009*sin(seed*12.));
      transformed+=free*mix(a,b,fract(lane));
-     transformed+=free*v*breeze*vec3(.016*sin(phase),.014*flutter,.013*cos(phase));
-     ${veil?`transformed+=free*breeze*vec3(.017*sin(seed*7.+phase),.024*flutter,-.016*sin(phase));`:''}
+     transformed+=free*v*breeze*vec3(.012*sin(phase),.009*flutter,.009*cos(phase));
+     // Bring the ends together in a loose wave rather than a straight wind shear.
+     transformed.x-=free*v*.032*smoothstep(.25,.54,position.x);
+     transformed.y+=free*v*.012*sin(20.*position.x-8.*u+1.7*time);
+     ${veil?`transformed+=free*v*breeze*vec3(.004*sin(seed*7.+phase),.004*flutter,-.003*sin(phase));`:''}
     `)
     // A common scalp normal for the cap, curls and translucent flyaways.
     // Evaluate it before the wind offset so the highlight stays anchored.
@@ -95,7 +102,7 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
      float facing=clamp(dot(normal,V),0.,1.);
      float rim=pow(1.-facing,2.);
      float direct=canopyLight(landPoint);
-     vec3 sunViewDir=normalize(mat3(viewMatrix)*vec3(.39,.51,-1.));
+     vec3 sunViewDir=normalize(mat3(viewMatrix)*vec3(-.48,.51,-1.));
      float backLight=max(0.,-dot(V,sunViewDir));
      vec3 daylight=outgoingLight;
      ${hair||cap?`
@@ -128,15 +135,22 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
        ${veil?`
         float t=1.-fibers.y;
         float width=fract(fibers.x);
-        float side=sin(width*3.14159);
-        float thread=sin(139.*width+2.*sin(t*25.+floor(fibers.x)));
-        float pattern=.50+.49*thread*(1.-smoothstep(.8,4.,fwidth(width)*139.));
-        diffuseColor.a=.12*side*pattern*smoothstep(.08,.56,t)*(1.-smoothstep(.79,1.,t));
+        float side=pow(max(0.,sin(width*3.14159)),1.35);
+        float thread=sin(64.*width+1.2*sin(t*16.+floor(fibers.x)));
+        float pattern=.61+.32*thread*(1.-smoothstep(.8,4.,fwidth(fibers.x)*64.));
+        float ends=smoothstep(.53,.73,t);
+        float fade=1.-smoothstep(.731+.038*thread,.94,t);
+        // Odd UV tiles mark single wisps. Smooth their width and fade the
+        // ends along the same guide as the opaque locks underneath.
+        bool wisp=mod(floor(fibers.x),2.)>.5;
+        float coverage=1.-smoothstep(.18,.86,fwidth(fibers.x));
+        float opacity=wisp ? .23*side*side : mix(.16,.39,ends)*pattern;
+        diffuseColor.a=opacity*side*smoothstep(.08,.48,t)*fade*coverage;
        `:''}
        strand+=.32*sin(stripe)*(1.-smoothstep(.7,3.,fwidth(stripe)));
       `:''}
       vec3 base=mix(vec3(.010,.0046,.005),vec3(.004,.0045,.009),cool);
-      vec3 tint=mix(vec3(.086,.046,.029),vec3(.032,.061,.109),cool);
+      vec3 tint=mix(vec3(.086,.046,.029),vec3(.059,.057,.080),cool);
       float light=(.27+.42*crown+.19*back+.19*halo)
         *(1.-.37*smoothstep(.12,.25,-p.z)*smoothstep(-.19,.08,p.y));
       daylight=density*(base*(1.+.27*normal.y+.22*back)
@@ -150,9 +164,10 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
       float sweep=p.x+.4*p.y+.12*p.z+.014*sin(29.*p.y+13.*p.z);
       float grain=sin(sweep*610.)*(1.-smoothstep(1.,3.,fwidth(sweep)*610.));
       float wave=.5+.5*sin(58.*sweep+sin(p.y*42.));
-      float luster=.44+.19*wave+.12*grain+.25*strand;
-      vec3 soft=base*1.16+tint*(.14+.39*crown+.08*back)*luster;
-      daylight=mix(daylight,soft,.78*rear);
+      float luster=.42+.29*wave+.19*grain+.26*strand;
+      float broad=.5+.5*cos(32.*sweep-2.*sin(9.*p.z));
+      vec3 soft=base*1.16+tint*(.12+.39*crown+.065*back+.16*broad)*luster;
+      daylight=mix(daylight,soft,.60*rear);
       // Carry the sheen across intersections and fade back to individual
       // curl lighting below the ears. Keep the grain in head coordinates.
       float roots=smoothstep(-.105,.087,p.y)*(1.-smoothstep(.245,.40,length(p)));
@@ -164,7 +179,7 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
       float arc=p.z+.016+.28*abs(part)+.012*sin(part*18.+p.z*6.);
       float fiber=arc*880.+2.*sin(arc*139.);
       float grainMask=1.-smoothstep(.7,3.1,fwidth(fiber));
-      float comb=1.+.066*sin(arc*162.)+.12*grainMask*sin(fiber);
+      float comb=1.+.13*sin(arc*162.)+.12*grainMask*sin(fiber);
       float separation=1.-.29*exp(-part*part*3400.)*smoothstep(.155,.218,p.y);
       vec3 rootLight=base*1.21+vec3(.063,.031,.018)*sun*sun
           +vec3(.014,.028,.058)*skyLight*skyLight
@@ -174,8 +189,8 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
       daylight+=vec3(.62,.31,.115)*sunEdge*backLight*strand;
       ${veil?'diffuseColor.a*=1.-roots;':''}
      `:eyes?`
-      daylight=diffuseColor.rgb*(.48+.44*facing);
-      daylight*=1.-.63*smoothstep(-.005,.021,localPoint.y);
+      daylight=diffuseColor.rgb*(.43+.43*facing);
+      daylight*=1.-.51*smoothstep(.001,.024,localPoint.y);
       float catchlight=pow(max(0.,dot(reflect(-V,normal),normalize(vec3(-.31,.64,.71)))),118.);
       daylight+=vec3(.028,.037,.058)*pow(max(normal.y,0.),3.)+vec3(.14,.12,.09)*catchlight;
      `:`
@@ -186,7 +201,7 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
       float edge=pow(max(0.,dot(n,normalize(vec3(-.94,.31,-.15)))),5.);
       float sky=pow(max(0.,dot(n,normalize(vec3(.78,.61,.19)))),3.);
       vec3 diffuse=diffuseColor.rgb;
-      vec3 portraitLight=vec3(.40,.40,.59)+vec3(.82,.88,.79)*wrap;
+      vec3 portraitLight=vec3(.345,.328,.473)+vec3(.82,.88,.79)*wrap;
       portraitLight+=vec3(.18,.09,.045)*max(0.,-n.y);
       daylight=diffuse*portraitLight;
       ${skin?`
@@ -211,13 +226,16 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
         vec2 mouth=vec2(x/.065,(y+.108)/.026);
         daylight*=1.-.21*exp(-dot(mouth,mouth));
         vec2 underNose=vec2(x/.036,(y+.067)/.009);
-        daylight*=1.-.24*exp(-dot(underNose,underNose));
+        daylight*=1.-.28*exp(-dot(underNose,underNose));
+        vec2 wing=vec2((x-.031)/.012,(y+.054)/.008);
+        daylight+=vec3(.035,.014,.006)*exp(-dot(wing,wing));
         vec2 dimple=vec2((x-.062)/.011,(y+.092)/.009);
         daylight*=1.-.19*exp(-dot(dimple,dimple));
-        float cheek=exp(-dot(vec2((x-.096)/.041,(y+.042)/.021),vec2((x-.096)/.041,(y+.042)/.021)));
+        vec2 cheekUV=vec2((x-.094)/.045,(y+.048)/.030);
+        float cheek=exp(-dot(cheekUV,cheekUV));
         daylight*=mix(vec3(1.),vec3(1.045,.95,.95),cheek);
         daylight+=vec3(.06,.021,.007)*exp(-900.*dot(p.xy-vec2(-.069,-.047),p.xy-vec2(-.069,-.047)));
-        daylight+=vec3(.155,.093,.054)*exp(-pow(abs(p.x+.017)/.022,2.)-pow(abs(y+.051)/.012,2.));
+        daylight+=vec3(.14,.081,.054)*exp(-pow(abs(p.x+.017)/.022,2.)-pow(abs(y+.051)/.012,2.));
         daylight+=vec3(.018,.009,.006)*exp(-pow(abs(x-.086)/.045,2.)-pow(abs(y+.044)/.03,2.));
        `:`
         daylight*=1.-.56*smoothstep(.372,.485,p.y)*(1.-smoothstep(.074,.177,abs(p.x)));
@@ -269,18 +287,27 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
   time.value=t
   const beat=(shot??t)%6.8
   const pulse=(at:number,width:number)=>Math.exp(-(((beat-at)/width)**2))
-  const blink=Math.max(pulse(2.8,.073),pulse(5.7,.082),.84*pulse(5.97,.065))
-  head.rotation.z=-.034+.024*Math.sin(t*1.17)-.122*pulse(1.75,1.12)-.085*turn
-  const curiosity=.18+.62*pulse(1.45,.82)+.43*pulse(4.22,.53)
-  const grin=(.67*pulse(1.88,.79)+.16*pulse(4.63,.77))*(1-.83*storm.value)
+  const lid=beat<2.8?.062:.118
+  const blink=Math.max(pulse(2.8,lid),pulse(5.7,.082),.84*pulse(5.97,.065))
+  head.rotation.z=-.034+.024*Math.sin(t*1.17)-.192*pulse(1.75,1.12)-.085*turn
+  // The brows anticipate a glance. The lips close before the cheeks settle.
+  const alert=Math.min(1,storm.value*.88+Math.abs(turn)*.64)
+  const resolve=Math.min(.94,.54*pulse(3.43,.51)+alert*.75)
+  const ease=1-resolve
+  const question=ease*(.77*pulse(1.39,.61)+.16*pulse(4.38,.5))
+  const curiosity=ease*(.09+.55*pulse(1.66,.72)+.62*pulse(4.65,.72))
+  const grin=ease*.63*pulse(1.88,.58)
+  const soft=(ease-grin)*(.19+.57*pulse(2.52,.54)+.64*pulse(4.97,.92))
+  const cheek=Math.min(1,.91*grin+.59*soft)
   gaze.value.set(.009-.057*turn+.02*Math.tanh(4*Math.sin(t*1.23)),.019*Math.sin(t*1.5))
   if(shot!==undefined){
    // A quick look toward the horizon precedes the head turn.
    const glance=T.MathUtils.smootherstep(shot,7.64,7.88)-T.MathUtils.smootherstep(shot,10.38,10.66)
    const follow=T.MathUtils.smootherstep(shot,7.78,8.52)-T.MathUtils.smootherstep(shot,10.53,11.34)
-   gaze.value.set(.032-.066*glance,.018*glance)
-   head.rotation.y+=.14*follow
-   head.rotation.x-=.049*follow
+   gaze.value.set(.009+.013*glance,.004+.012*glance-.056*pulse(2.95,.32))
+   head.rotation.z-=.112*pulse(1.82,.67)
+   head.rotation.y+=.207*follow
+   head.rotation.x+=.129*follow+.083*pulse(2.96,.39)-.045*pulse(4.86,.61)
   }
   breeze.value=simulation.update(t,dt,head.rotation.y+torso.rotation.y,turn,speed,storm.value)
   for(const mesh of expressions){
@@ -288,8 +315,14 @@ export function navigatorHead(torso:T.Group,proxy:T.Group,bind:(mesh:T.Mesh)=>vo
    if(keys.Blink!==undefined)weights[keys.Blink]=blink
    if(keys.Grin!==undefined){
     const eyelid=keys.Blink!==undefined||mesh.name.startsWith('Waterline')
-    weights[keys.Grin]=eyelid?grin*(1-blink):grin
+    const id=head.userData.vowel
+    const aperture=id===21?.01:id===2?.86:id===4?.62:id===6?.51:.24
+    const strength=mesh.name==='Face'||eyelid?cheek:id?T.MathUtils.damp(weights[keys.Grin],aperture,23,dt):grin
+    weights[keys.Grin]=eyelid?strength*(1-blink):strength
    }
+   if(keys.Resolve!==undefined)weights[keys.Resolve]=resolve*(keys.Blink!==undefined||mesh.name.startsWith('Waterline')?1-blink:1)
+   if(keys.SoftSmile!==undefined)weights[keys.SoftSmile]=soft
+   if(keys.Question!==undefined)weights[keys.Question]=question
    if(keys.Curious!==undefined)weights[keys.Curious]=curiosity
   }
   fallback?.animate(t,turn)

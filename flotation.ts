@@ -19,17 +19,17 @@ class Axis {
 export function flotation(){
  const heave=new Axis(),pitchAxis=new Axis(),bank=new Axis(),camera=new Axis()
  const previous=new T.Vector4()
- let lastTime=-1,lastBow=0,impact=0
+ let spacing=0,lastTime=-1,lastBow=0,impact=0
  return (x:number,z:number,heading:number,speed:number,t:number,dt:number)=>{
   const dx=Math.sin(heading),dz=Math.cos(heading)
-  const reset=lastTime<0||z>previous.y+.01||previous.y-z>3
+  const reset=lastTime<0||Math.hypot(x-previous.x,z-previous.y)>4
   const sample=(forward:number,side:number)=>wave(x+dx*forward+dz*side,z-dz*forward+dx*side,t)
   const bow=sample(2.22,0),stern=sample(-2.22,0),middle=sample(0,0)
   const port=sample(0,-1.65),starboard=sample(0,.59)
   const target=(middle*3+bow+stern+port+starboard)/7
   const pitchTarget=Math.atan2(bow-stern,4.44)
   const turnRate=reset?0:(heading-previous.z)/Math.max(.01,dt)
-  const rollTarget=Math.atan2(starboard-port,2.24)*.77-heading*.105-.052*turnRate
+  const rollTarget=Math.atan2(starboard-port,2.24)*.77-.095*turnRate*Math.min(1,speed/5)
   const pitch=pitchAxis.step(pitchTarget,10,dt,reset)
   const roll=bank.step(rollTarget,8,dt,reset)
   const h=heave.step(target,13,dt,reset)
@@ -42,15 +42,18 @@ export function flotation(){
     T.MathUtils.smoothstep(closing+.6*(bow-y-2.22*pitch),.55,3.8)*Math.min(speed/6,1))
   lastBow=bow
 
-  // The route progresses toward -Z. Store each metre crossed, including its
-  // original speed and timestamp, so old foam stays put while the canoe turns.
+  // Store one sample per metre of arc length, even on a turn or in reverse.
   if(reset){
-   for(const point of trail)point.set(x,heading,t-9,0)
+   spacing=0
+   for(const point of trail)point.set(x,z,t-9,0)
   }else{
-   for(let k=Math.floor(-previous.y)+1;k<=Math.floor(-z);k++){
-    const u=(k+previous.y)/(previous.y-z)
+   const length=Math.hypot(x-previous.x,z-previous.y)
+   spacing+=length
+   while(spacing>=1){
+    spacing--
+    const u=1-spacing/length
     const item=trail.pop()!
-    item.set(T.MathUtils.lerp(previous.x,x,u),T.MathUtils.lerp(previous.z,heading,u),
+    item.set(T.MathUtils.lerp(previous.x,x,u),T.MathUtils.lerp(previous.y,z,u),
       T.MathUtils.lerp(lastTime,t,u),T.MathUtils.lerp(previous.w,speed,u))
     trail.unshift(item)
    }

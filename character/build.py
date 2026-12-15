@@ -118,9 +118,9 @@ for s in (-1,1):
     oval('Ear',(s*152,-42,0),(24,40,19),skin)
     oval('Concha',(s*159,-40,14),(12,25,6),lip)
     def browline(u,v):
-        x=20+105*u
-        y=54-6*smooth(0,.32,u)+6*sin(pi*u**1.7)-17*u**8
-        y+=(v-.5)*(17-4*u)*(1-smooth(.68,1.02,u))*(.8+.2*smooth(0,.06,u))
+        x=21+101*u
+        y=50-5*smooth(0,.29,u)+8*sin(pi*u**1.55)-15*u**7
+        y+=(v-.5)*(15.6-4.1*u)*(1-smooth(.68,1.02,u))*(.8+.2*smooth(0,.06,u))
         x+=2*(v-.5)**2*5
         return s*x,y,front(x,y)+1+3*sin(pi*v)
     brow_mesh=grid('Brow',36,5,browline,brow,flip=s<0)
@@ -129,21 +129,31 @@ for s in (-1,1):
     for i,pt in enumerate(raised.data):
         u=(i%37)/36
         x,y,z=browline(u,(i//37)/5)
-        ny=y+5*(1-u)**2+(2 if s==1 else -2)
+        ny=y+10*(1-u)**2+(3.8 if s==1 else -2.5)
         pt.co=xyz((x,ny,z+front(x,ny)-front(x,y)))
+    # Rotate the inner brow toward the bridge without lifting the whole arch.
+    for name in ('Resolve','Question'):
+        key=brow_mesh.shape_key_add(name=name,from_mix=False)
+        for i,pt in enumerate(key.data):
+            u=(i%37)/36
+            x,y,z=browline(u,(i//37)/5)
+            delta=(-12*(1-u)**2+2*sin(pi*u) if name=='Resolve' else
+                   (14 if s<0 else -7)*sin(pi*(.16+.84*u)) + 3*(1-u))
+            ny=y+delta
+            pt.co=xyz((x,ny,z+front(x,ny)-front(x,y)))
     def nostril(u,v):
-        x=17+16*u;y=-64+3*u+(v-.5)*3.4*sin(pi*u)
+        x=16+17*u;y=-64+3.6*u+(v-.5)*4.1*sin(pi*u)
         return s*x,y,front(x,y)+.7
     grid('Nostril',16,3,nostril,line,flip=s<0)
 # Smile controls keep both lip edges on the cheek surface as the jaw opens.
-def mouth(u,v,k,smile):
-    x=(u-.5)*(122+9*smile);m=abs(2*u-1);f=(1-m*m)**1.22
-    seam=-100+(9+5*smile)*m*m+2.1*sin(2*pi*u)+.9*exp(-m*m*26)
-    lo=-1.9-16*smile;hi=1.6+smile*2
-    bounds=[lo-21,lo,hi,hi+15+5*exp(-((m-.33)*5)**2)]
+def mouth(u,v,k,smile,soft=0,resolve=0):
+    x=(u-.5)*(121+6*smile+4*soft-5*resolve);m=abs(2*u-1);f=(1-m*m)**1.22
+    seam=-95+(6+9*smile+6*soft-7*resolve)*m*m+(1.2+1.8*soft)*sin(2*pi*u)+1.4*exp(-m*m*26)
+    lo=-.9-15*smile;hi=1.25+smile*2
+    bounds=[lo-20+resolve*4,lo,hi,hi+13-resolve*3+4*exp(-((m-.33)*5)**2)]
     if k==3:
-        y=seam+f*(hi-1.4-(1-v)*smile*10.6*max(0,1-(m/.69)**3))
-        bump=1+smile*5*max(0,1-(m/.77)**6)
+        y=seam+f*(hi-1.4-(1-v)*smile*7.8*max(0,1-(m/.69)**3))
+        bump=-1.6+smile*9.4*max(0,1-(m/.77)**6)
     else:
         y=seam+f*(bounds[k]*(1-v)+bounds[k+1]*v)
         bump=2 if k==1 else 3+6*sin(pi*v)
@@ -152,9 +162,10 @@ for i,mat in enumerate((lower,line,lip,white)):
     name=['Lower lip','Smile','Cupid bow','Teeth'][i]
     ob=grid(name,56,8,lambda u,v:mouth(u,v,i,0),mat)
     ob.shape_key_add(name='Basis')
-    key=ob.shape_key_add(name='Grin')
-    for j,pt in enumerate(key.data):
-        pt.co=xyz(mouth((j%57)/56,(j//57)/8,i,1))
+    for name,pose in [('Grin',(1,0,0)),('SoftSmile',(0,1,0)),('Resolve',(0,0,1))]:
+        key=ob.shape_key_add(name=name,from_mix=False)
+        for j,pt in enumerate(key.data):
+            pt.co=xyz(mouth((j%57)/56,(j//57)/8,i,*pose))
 # Paint both corneas in local coordinates. The upper edge slides down over
 # the iris during a blink, retaining the round pupil.
 eyes=material('Amber eyes','FFFFFF',.4)
@@ -163,8 +174,8 @@ R=np.hypot(X,Y)
 iris=np.clip(.48-Y/46+.075*np.sin(48*np.arctan2(Y,X)+R*.5),0,1)
 rgb=np.ones((256,512,4),dtype=np.float32)
 for i,(a,b,c) in enumerate(zip((.96,.85,.78),(.30,.115,.036),(.003,.001,.002))):
-    rgb[:,:,i]=np.where(R<23.1,np.where((R<15.8)|(R>20.2),c,c+iris*b),a*(.95-.46*(X/56)**2-.31*np.clip(Y/21,0,1)))
-for x,y,r in [(-8,10,4.1),(8,-7,1.45)]:
+    rgb[:,:,i]=np.where(R<21.1,np.where((R<15.2)|(R>19.5),c,c+iris*b),a*(.95-.46*(X/56)**2-.31*np.clip(Y/21,0,1)))
+for x,y,r in [(-7,8,3.35),(7,-7,1.1)]:
     rgb[np.hypot(X-x,Y-y)<r,:3]=1
 img=bpy.data.images.new('Iris',512,256)
 img.pixels.foreach_set((rgb**(1/2.2)).ravel())
@@ -175,23 +186,30 @@ eyes.node_tree.links.new(node.outputs[0],eyes.node_tree.nodes.get('Principled BS
 for s in (-1,1):
     def eye(u,v,blink=0,kind=0,lift=0):
         t=u*2-1
-        x=75+38*t
-        arch=max(0,1-t*t)**.68
-        low=-12+2*t-5*arch+lift*arch*(6+3*t)
-        high=low+(1-blink)*(43-lift*(7+3*t))*arch
+        x=72+37*t
+        arch=max(0,1-t*t)**.73
+        low=-8+2.3*t-7*arch+lift*arch*(3+1.4*t)
+        high=low+(1-blink)*(38.7-lift*(4+2*t))*arch
         y=low+(high-low)*v
         if kind==1:
-            y=high+(3+6*u)*v+4*u**7*v
+            y=high+(3.1+5.4*u)*v+4*u**7*v
             x+=6*u**8*v
         if kind==2:y=low-2.1*(1-v)
         if kind==3:
-            y=high+3+6*u+v*(10+blink*43)*arch
+            y=high+3+6*u+v*(10+blink*40)*arch
         z=front(x,y)+1+17*bell((x-74)/41,(y-1)/25)
         if kind==1:z+=.7+2*sin(pi*v)
         if kind==3:z+=arch*2.6*sin(pi*v)
         return s*x,y,z
     for kind,(name,mat,h) in enumerate([('Eye',eyes,18),('Lash',dark,4),('Waterline',line,2),('Lid',skin,8)]):
         ob=grid(name,48,h,lambda u,v:eye(u,v,0,kind),mat,flip=s<0)
+        if kind==3:
+            # Match the eyelid material and its pigment coordinates to the socket.
+            ob.data.materials[0]=meshSkin
+            uv=ob.data.uv_layers.new()
+            for loop in ob.data.loops:
+                x,z,y=ob.data.vertices[loop.vertex_index].co
+                uv.data[loop.index].uv=(.5+x/.34,.5+(y-.015)/.41)
         if kind==0:
             uv=ob.data.uv_layers.new()
             for l in ob.data.loops:
@@ -201,6 +219,10 @@ for s in (-1,1):
         smile_key=ob.shape_key_add(name='Grin')
         for i,pt in enumerate(smile_key.data):
             pt.co=xyz(eye((i%49)/48,(i//49)/h,0,kind,1))
+        # A concentrated squint raises the lower lid and lowers the upper one.
+        focus=ob.shape_key_add(name='Resolve',from_mix=False)
+        for i,pt in enumerate(focus.data):
+            pt.co=xyz(eye((i%49)/48,(i//49)/h,.17,kind,.65))
         if kind!=2:
             key=ob.shape_key_add(name='Blink')
             for i,pt in enumerate(key.data):
@@ -210,7 +232,7 @@ hair=material('Espresso','21171D',.53)
 def scalp(u,v):
     a=2*pi*u
     b=(1-v)*(1.84-.97*cos(a)+.006*cos(a*5)+.004*sin(43*a)+.016*sin(a*3))
-    return 181*sin(b)*sin(a),11+228*cos(b),-16+218*sin(b)*cos(a)
+    return 181*sin(b)*sin(a),11+232*cos(b),-16+218*sin(b)*cos(a)
 grid('Crown',224,36,scalp,hair,True,lambda *p:(.85,.85,.85))
 vs=[];fs=[];colors=[];strand_uv=[]
 fly_vs=[];fly_fs=[];fly_uv=[]
@@ -222,31 +244,70 @@ def lock(path,radius,shade,phase,thin,root=False):
         p=Vector(interp(path,u*(len(path)-1)))
         if root:u*=.17
         u*=.91+.15*sin(phase*5)
-        p.y+=u*14*sin(25*u+phase)
-        p.x+=u*(16*sin(22*u+phase)+7*cos(47*u+phase))
-        p.z+=u*19*cos(23*u+phase)
+        p.y+=u*15*sin(20*u+phase)
+        p.x+=u*(18*sin(19*u+phase)+3*cos(35*u+phase))
+        p.z+=u*18*cos(19*u+phase)
+        if not root:
+            # Curl the last section back into the body of the wave. Vary the
+            # return length per lock so the contour does not end in a comb.
+            end=smooth(.68+.035*cos(phase),1,j/n)
+            p.y+=end*(48+22*sin(phase*3))
+            # Sweep under the near ear along the neck rather than doubling back.
+            tucked=smooth(-95,-180,p.x)*smooth(-37,-185,p.y)
+            p.x+=tucked*(61+9*sin(phase))
+            p.z-=tucked*45
+            p.x+=end*(18*cos(phase*2)-15)
+            p.z+=end*24*sin(phase*2)
         points.append(p)
+    # The last third follows the crosswind. Keep the interior locks long
+    # while rolling the exposed tips up and away from the shoulder.
+    split=not root and not thin
+    if split:
+        frames=[]
+        for j,p in enumerate(points):
+            fall=smooth(.66,.99,j/n)
+            exposure=smooth(40,310,p.x)
+            p.x+=fall*exposure*(46+17*sin(phase))
+            p.y+=fall*exposure*(28+16*cos(phase*2))
+    # Filter high-frequency path noise but preserve the broader curl bends.
+    if not root:
+        for _ in range(3 if thin else 2):
+            points=[points[0]]+[(a+2*b+c)*.25 for a,b,c in zip(points,points[1:],points[2:])]+[points[-1]]
     right=Vector((1,0,0))
     for j,p in enumerate(points):
         tangent=(points[min(j+1,n)]-points[max(j-1,0)]).normalized()
         up=tangent.cross(right).normalized()
         right=up.cross(tangent)
-        u=j/n;r=radius*(.04+.96*smooth(0,.18,u))*(1-.995*smooth(.61+.12*sin(phase),1,u))
+        u=j/n
+        stop=.795+.037*sin(phase*3) if split else 1
+        taper=smooth(stop-(.21 if split else .23),stop,u)
+        r=radius*(.04+.96*smooth(0,.18,u))*(1-taper)
+        if thin and not root:
+            # Feather subpixel hairs on tapered cards, not opaque triangles.
+            direction=right*cos(phase)+up*sin(phase)
+            breadth=(2.8+radius*1.6)*(.15+.85*smooth(0,.23,u))*(1-.7*smooth(.57,1,u))
+            base=len(fly_vs)
+            for side in (-1,1):
+                fly_vs.append(p+direction*side*breadth)
+                fly_uv.append((2*int(phase*10)+1.5+.49*side,u))
+            if j:fly_fs.append((base-2,base-1,base+1,base))
+            continue
+        if split:frames.append((right,up))
         # Thin translucent ribbons beyond the dense core of each curl.
         if not thin and not root:
             base=len(fly_vs)
             for k in range(2):
                 angle=phase+k*pi*.5
                 direction=right*cos(angle)+up*sin(angle)
-                breadth=radius*(.4+1.35*smooth(.07,.51,u))*(1-.48*smooth(.77,1,u))
-                tip=points[-1]-points[-3]
-                offset=tip.normalized()*smooth(.68,1,u)*(47+18*sin(phase))
+                breadth=radius*(.4+.93*smooth(.07,.51,u))*(1-.73*smooth(.7,.99,u))
+                offset=direction*(5*sin(phase+u*12)*smooth(.66,1,u))
                 for side in (-1,1):
                     fly_vs.append(p+direction*side*breadth+offset)
                     fly_uv.append((2*int(phase*10)+.5+.49*side,u))
                 if j:
                     idx=base+k*2
                     fly_fs.append((idx-4,idx-3,idx+1,idx))
+        if split and (j-1)/n>=stop:continue
         for k in range(w):
             a=k*2*pi/w
             vs.append(p+r*(right*cos(a)+.72*up*sin(a)))
@@ -256,18 +317,40 @@ def lock(path,radius,shade,phase,thin,root=False):
             if j:
                 b=start+j*w+k;c=start+j*w+(k+1)%w
                 fs.append((b-w,c-w,c,b))
+    if not split:return
+    # Three tapered daughter curls share a guide and its UV phase. Their
+    # centres separate inside the opaque part, before any gaps can show.
+    for branch in range(3):
+        first=24
+        end=round(34+branch*1.24+1.42*sin(phase*7+branch*2))
+        for j in range(first,end+1):
+            f=(j-first)/(end-first)
+            right,up=frames[j]
+            angle=phase+branch*2*pi/3+f*2.6
+            d=right*cos(angle)+up*sin(angle)
+            centre=points[j]+d*(radius*(.12+.36*smooth(0,.68,f))+f*1.5)
+            r=radius*(.24-.045*branch)*(1-smooth(.28,.93,f))
+            base=len(vs)
+            for k in range(4):
+                a=k*pi*.5
+                vs.append(centre+r*(right*cos(a)+up*sin(a)))
+                colors.append((shade,)*3)
+                strand_uv.append((k/4+2*int(phase*10),j/n))
+                if j>first:
+                    b=base+k;c=base+(k+1)%4
+                    fs.append((b-4,c-4,c,b))
 rand=random.random
 for s in (-1,1):
     for i in range(286):
         thin=i>=142
         q=rand();f=rand();p=rand()*6.28
-        L=420+rand()*215
+        L=422+rand()*116
         if i%6==0:
             # Face-framing waves rise over the part and sweep around the temples.
             path=[(s*5,166+q*25,113-q*24),(s*40,187+q*16,92-46*f),
                 (s*113,164+24*f,70-42*q),(s*(153+26*q),96,47-48*f),
                 (s*(169+22*q),-13,12-46*f),(s*(191+47*f),-107,-90),
-                (s*215+108,-256,-203),(s*211+214,-L+48,-355)]
+                (s*195+116,-212,-203),(s*211+214,-L+48,-355)]
         elif i%5:
             a=f*1.62
             # Distribute roots across the rear arc. Avoid a row of identical bends.
@@ -278,17 +361,24 @@ for s in (-1,1):
                   (145*spread,165+offset*.32,-164*depth_back-17),
                   ((184+q*20)*spread+9,87+offset,-209*depth_back-40),
                   ((192+61*q)*spread+35,-34+offset,-(216+61*q)*depth_back-103),
-                  ((211+56*q)*spread+118+offset,-154+44*sin(p),-(212+22*q)*depth_back-197),
-                  (246*spread+198+offset,-L*.61+73*sin(p),-218*depth_back-281-49*q),
-                  (224*spread+272+offset,-L+47*sin(p)+61*spread,-219*depth_back-346-64*q)]
+                  ((211+56*q)*spread+118+offset,-128+60*sin(p),-(212+22*q)*depth_back-197),
+                  (246*spread+198+offset,-L*.55+83*sin(p),-218*depth_back-281-49*q),
+                  (224*spread+272+offset,-L+62*sin(p)+88*spread,-219*depth_back-346-64*q)]
         else:
             path=[(7+s*q*31,159+q*38,124-q*55),(s*85,166+f*34,97-q*82),
                 (s*(150+32*f),125+34*f,61-74*q),(s*(168+43*f),26,16-q*82),
                 (s*(181+53*f),-88,-32-95*q),(s*(194+65*f),-227,-123*q-56),
-                (s*223+133,-285,-185),(s*224+220,-L+38,-268)]
+                (s*207+149,-228,-185),(s*224+220,-L+38,-268)]
         if thin:
             path=[(x+s*rand()*26,y+rand()*36,z-rand()*48) if j>1 else (x,y,z) for j,(x,y,z) in enumerate(path)]
-        lock(path,.45+rand()*.91 if thin else 8+rand()**1.6*14,.78+rand()*.49,p,thin)
+        lock(path,.45+rand()*.91 if thin else 9+rand()**1.6*12,.78+rand()*.49,p,thin)
+# Fill the narrow strip behind the near jaw with loose shadow curls.
+for i in range(27):
+    f=i/26
+    path=[(-94,125,-56),(-137,42,-66),(-149-14*f,-45,-61),
+          (-138-28*f,-110,-96),(-96-42*f,-160,-143),
+          (-47-59*f,-224,-185),(42-55*f,-288,-241)]
+    lock(path,9+3*sin(i),.92,i*.83,False)
 # Root layer follows the skull from a slightly off-centre part to the nape.
 for s in (-1,1):
     for i in range(112):
@@ -312,19 +402,22 @@ for s in (-1,1):
         x,y,z=path[-1]
         path.extend([(x+17,y-72,z-53),(x+53,y-149,z-109)])
         lock(path,.88 if fine else 7+rand()*5,.97,phase,fine,True)
-    for i in range(20):
+    for i in range(32):
         f=rand()
         path=[(s*72,166,112),(s*126,126,93),(s*(154+16*f),62,61),
               (s*(163+21*f),-9,44),(s*(169+29*f),-70,26-41*f),
-              (s*(192+21*f),-125,-53),(s*194,-192,-121)]
+              (s*(192+21*f),-125,-53),(s*(178+28*f),-143-88*f,-121)]
         lock(path,rand()*2+(.3 if i>6 else 5),.91,rand()*6,True)
 # Fine lifted waves break up the outer silhouette in the crosswind.
-for i in range(70):
+for i in range(56):
     a=rand(); f=rand(); phase=rand()*6.28
     path=[(12,202,75),(101,201,33),(164+34*f,132+43*f,-34),
           (221+65*f,59+56*f,-119),(277+95*a,-32+82*f,-193),
           (364+108*a,-94+118*f,-261),(453+125*a,-146+142*f,-347)]
-    lock(path,.44+rand()**3*3.1,.98,phase,True)
+    # Lift grouped, translucent wisps above the silhouette. Keep solid
+    # sections down inside the main wave so they never read as stray cords.
+    path=[(x,y-(68+52*f)*(j/6)**1.45,z+13*sin(phase+j)) for j,(x,y,z) in enumerate(path)]
+    lock(path,2.5+rand()*3.5,.98,phase,True)
 frizz=material('Hair veil','241923')
 frizz.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.16
 veil=mesh('Flyaways',fly_vs,fly_fs,frizz)

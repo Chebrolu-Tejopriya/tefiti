@@ -32,17 +32,17 @@ export function spray(){
  drops.layers.set(1)
  let cursor=0,carry=0,lastSplash=-1,wet=false
  const origin=new T.Vector3()
- function update(dt:number,t:number,impact:number,boat:T.Group,blade:T.Vector3){
+ function update(dt:number,t:number,impact:number,boat:T.Group,blade:T.Vector3,swimming=false,overboard=false){
   const {x,z:angle,w:speed,y:z}=hull.value
   const dx=Math.sin(angle),dz=Math.cos(angle)
   const level=wave(blade.x,blade.z,t)
-  const immersed=blade.y<level&&speed>1
-  if(immersed&&(!wet||t-lastSplash>.15)){
+  const immersed=swimming||!overboard&&blade.y<level&&speed>1
+  if(immersed&&(!wet||t-lastSplash>(swimming?.34:.15))){
    const hit=ripples.pop()!
    hit.set(blade.x,blade.z,t,wet?.63:1)
    ripples.unshift(hit)
    lastSplash=t
-   for(let j=0;j<(wet?6:26);j++){
+   for(let j=0;j<(wet?6:swimming?74:26);j++){
     const i=cursor++%count,k=i*3
     xyz.setXYZ(i,blade.x,level+.066,blade.z)
     velocity[k]=Math.random()*2.8-1.4

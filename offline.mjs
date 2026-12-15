@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 const read=path=>readFileSync('dist/'+path,'utf8')
-const inlineAssets=js=>js.replace(/\/assets\/[\w-]+\.(glb|jpg)/g,(path,ext)=>{
- const mime=ext==='glb'?'model/gltf-binary':'image/jpeg'
+const inlineAssets=js=>js.replace(/\/assets\/[\w-]+\.(glb|jpg|wav|png)/g,(path,ext)=>{
+ const mime=ext==='wav'?'audio/wav':ext==='glb'?'model/gltf-binary':ext==='png'?'image/png':'image/jpeg'
  return 'data:'+mime+';base64,'+readFileSync('dist'+path).toString('base64')
 })
 const html=inlineAssets(read('index.html')

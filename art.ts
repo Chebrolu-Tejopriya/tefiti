@@ -1,7 +1,7 @@
 import {surface} from './sculpt'
 import {shadeGLSL,shadeUniforms} from './shade'
 import {weather} from './light'
-import {time,storm} from './ocean'
+import {time,storm,night,hull} from './ocean'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const V=T.Vector3
@@ -156,7 +156,13 @@ export function canoe(){
  // Twine wraps around the actual crosspieces, with knots above each joint.
  for(const z of [-1.25,1.25])for(const x of [-1.42,-.57,.57]){
   for(let j=-4;j<=4;j++){
-   add(new T.TorusGeometry(.105,.011,6,18).rotateY(Math.PI/2).translate(x+j*.022,.64,z),j%2?0xb37c3e:0xf3cb87)
+   for(let strand=0;strand<3;strand++){
+    const path=Array.from({length:96},(_,k)=>{
+     const t=k*Math.PI/48,w=t*14+strand*Math.PI*2/3,r=.105+.006*Math.sin(w)
+     return new V(x+j*.023+.006*Math.cos(w),.64+r*Math.sin(t),z+r*Math.cos(t))
+    })
+    add(new T.TubeGeometry(new T.CatmullRomCurve3(path,true),96,.0064,5,true),[0xc68b42,0xffda91,0xe6ae61][strand])
+   }
   }
  }
  // Woven storage basket forward of the mast.
@@ -177,7 +183,7 @@ export function canoe(){
  face(0xe7391c,top,new V(-1.57,5.69,.38),new V(-.9,5.64,.24),new V(-.3,5.52,0))
  // Coiled mooring line and lashings around the spars.
  for(let j=0;j<6;j++){
-  const ring=new T.TorusGeometry(.192-j*.019,.012,5,32)
+  const ring=new T.TorusGeometry(.192-j*.019,.012,8,48)
   add(ring.rotateX(Math.PI/2).translate(-.062,.59+.006*j,1.68),j%2?0xc18b54:0xf6c480)
  }
  for(const y of [.81,1.23,4.96,5.53]){
@@ -251,17 +257,25 @@ export function canoe(){
  cloth.computeVertexNormals()
  const material=new T.MeshBasicMaterial({map,side:T.DoubleSide})
  material.onBeforeCompile=shader=>{
-  shader.uniforms.clock=time
-  shader.uniforms.storm=storm
-  shader.fragmentShader='uniform float storm;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.uniforms.clock=time;shader.uniforms.motion=hull
+  shader.uniforms.storm=storm;shader.uniforms.night=night
+  shader.fragmentShader='uniform float storm,night;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec2 q=vMapUv;
    float lamp=exp(-length((q-vec2(.02,.71))*vec2(6.,8.)));
+   vec2 thread=q*vec2(242.,326.);
+   float weave=sin(thread.x*6.283)*cos(thread.y*6.283);
+   outgoingLight*=.93+.06*sin(q.x*41.+q.y*4.)+.14*weave*(1.-smoothstep(.25,.78,max(fwidth(thread.x),fwidth(thread.y))));
    float billow=.68+.32*sin(q.x*3.14)+.085*sin(q.x*34.+q.y*3.);
+   outgoingLight*=mix(vec3(1.),vec3(.21,.25,.48),night);
    outgoingLight*=mix(vec3(1.),vec3(.19,.26,.36)*billow+vec3(1.38,.55,.12)*lamp,storm);
    #include <opaque_fragment>
   `)
-  shader.vertexShader='uniform float clock;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader='uniform vec4 motion;uniform float clock;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    vec3 transformed=position;
+   float slack=1.-smoothstep(0.,12.,motion.w);
+   float wind=sin(motion.z+.66+sin(clock*.4)*.24);
+   float sailMask=sin(uv.x*3.14159)*sin(uv.y*3.14159);
+   transformed.z+=sailMask*(.11*wind+.18*slack+.036*sin(uv.y*29.-clock*4.)*slack);
    transformed.z+=.016*sin(uv.y*35.+uv.x*12.+clock)*sin(uv.x*3.14159);
    transformed.z+=sin(uv.x*3.14159)*sin(uv.y*3.14159)*(.12*sin(clock*2.6+uv.y*5.)+.04*sin(uv.y*21.-clock*4.));
   `)
@@ -276,20 +290,24 @@ function canopyMap(){
  const c=canvas.getContext('2d')!
  for(let n=0;n<110;n++){
   const a=rand()*Math.PI*2,r=Math.sqrt(rand())
-  const x=127+90*r*Math.sin(a),y=128+87*r*Math.cos(a)
-  const shade=180-y*.46+rand()*34
+  const lobe=.84+.11*Math.cos(5*a)+.08*Math.sin(8*a+.6)
+  const x=127+111*r*lobe*Math.sin(a),y=135+85*r*lobe*Math.cos(a)
+  const shade=183-y*.65+rand()*62+16*Math.cos(a*5)
   for(let j=0;j<44;j++){
    const b=rand()*6.28,dx=Math.cos(b)*rand()*25,dy=Math.sin(b)*rand()*23
-   const l=shade-dy*1.9+rand()*27
+   const l=shade-dy*2.5+rand()*70-29
    c.fillStyle='rgb('+l+','+(l+10)+','+(l+4)+')'
-   c.beginPath();c.ellipse(x+dx,y+dy,5+rand()*7,2+rand()*4,b,0,7);c.fill()
+   c.beginPath();c.ellipse(x+dx,y+dy,2.5+rand()*5,.9+rand()*2.4,b,0,7);c.fill()
   }
  }
  return new T.CanvasTexture(canvas)
 }
 const canopy=canopyMap()
-function palm(x:number,y:number,z:number,h:number){
+function palm(x:number,y:number,z:number,h:number,limit=Infinity){
  const lean=new V(rand()-.5,0,rand()-.5).multiplyScalar(h*.65)
+ // Lean shoreline trunks along the beach instead of out into the channel.
+ const tip=new V(x,0,z).add(lean)
+ if(tip.length()>limit)lean.copy(tip.setLength(limit)).sub(new V(x,0,z))
  const stem=(u:number)=>new V(x,y+h*u,z).addScaledVector(lean,Math.sin(u*1.7))
  for(let j=0;j<12;j++){
   const r=h*(.034-.014*j/12)
@@ -303,8 +321,8 @@ function palm(x:number,y:number,z:number,h:number){
  }
  for(let i=0;i<13;i++){
   const a=i*2.4,dir=new V(Math.sin(a),0,Math.cos(a)),side=new V(dir.z,0,-dir.x)
-  const rise=rand()*.76
-  const mid=(u:number)=>crown.clone().addScaledVector(dir,h*u*.59)
+  const rise=rand()*.72
+  const mid=(u:number)=>crown.clone().addScaledVector(dir,h*u*(.54+.067*Math.sin(i*4+x)))
     .addScaledVector(side,.031*h*Math.sin(u*4+i)*u)
     .add(new V(0,h*((.4+rise)*u-.78*u*u),0))
   const col=new T.Color([0x87bd29,0x439b36,0x176537,0xb9cf38][i%4])
@@ -313,16 +331,16 @@ function palm(x:number,y:number,z:number,h:number){
   for(let j=0;j<25;j++){
    const u=j/25,v=u+.04
    const root=mid(u),next=mid(v)
-   const edge=root.clone().addScaledVector(side,h*.007*(1-u))
+   const edge=root.clone().addScaledVector(side,h*.011*(1-u))
    triangle(root,edge,next,col)
    for(const s of [-1,1]){
     const spread=Math.sin(Math.PI*(u+.02))**.67*widths[(j+(s+1)*6)%26]
     const tip=mid(u+.04+.096*spread)
-      .addScaledVector(side,s*.088*h*spread)
-    tip.y-=h*spread*(.055+.021*Math.sin(j*4+i))
+      .addScaledVector(side,s*.128*h*spread)
+    tip.y-=h*spread*(.073+.025*Math.sin(j*4+i))
     const bend=root.clone().lerp(tip,.51)
     bend.y+=h*.015*spread
-    const ridge=bend.clone().addScaledVector(dir,.017*h)
+    const ridge=bend.clone().addScaledVector(dir,.026*h)
     triangle(root,next,ridge,col)
     triangle(root,ridge,bend,col)
     triangle(bend,ridge,tip,col)
@@ -342,9 +360,19 @@ export function island(x:number,z:number,r:number,h:number){
   trees.push(X,Y,Z);sizes.push(size)
   colors.push(...new T.Color(col).toArray())
  }
+ // Ease protruding rock shoulders into the island footprint. Apply the
+ // same mapping to both levels of detail and their tree anchors.
+ function coast(p:T.Vector3){
+  const d=Math.hypot(p.x,p.z)/r
+  if(d>.90){
+   const scale=(.90+.10*Math.tanh((d-.90)*10))/d
+   p.x*=scale;p.z*=scale
+  }
+  return p
+ }
  // Continuous volcanic spurs. Low-frequency buttresses taper into rounded
  // summits, with finer grooves and horizontal shelves cut across the flanks.
- const cliffs:T.BufferGeometry[]=[]
+ const cliffs:T.BufferGeometry[]=[],distant:T.BufferGeometry[]=[]
  for(let i=0;i<9;i++){
   const a=i*2.4,b=i===0?0:.28+rand()*.3
   const X=r*b*Math.sin(a),Z=r*b*Math.cos(a),H=h*(1-b*.84)*(i?(.46+rand()*.59):1)
@@ -352,50 +380,81 @@ export function island(x:number,z:number,r:number,h:number){
   const phase=rand()*7
   const rock=(u:number,v:number)=>{
    const theta=v*Math.PI*.5,q=Math.sin(theta)
-   const ribs=Math.abs(Math.sin(6*u+phase+q*1.3))
+   // Drainage grooves converge toward the summit and open into talus fans.
+   const channel=u+phase*.18+.074*Math.sin(q*3.8+phase)+.022*Math.sin(q*11+u*3)
+   const ribs=Math.abs(Math.sin(6*channel))
+   const gully=(1-ribs**.52)*(.13+.14*Math.sin(phase+u*3)**2)
+   const flutes=.058*Math.cos(13*channel+q)+.032*Math.sin(21*channel-2*q)
    const ridges=.17*Math.sin(5*u+phase+q)+.105*Math.cos(11*u+q*2)+.085*ribs**.45+.036*Math.sin(17*u+q*5)
-   const shelf=.048*Math.tanh(3*Math.cos(q*27+Math.sin(4*u+phase)))+.022*Math.sin(58*q+u*7)
-   const radius=w*(1+ridges+shelf)*(.001+Math.cos(theta)**.48)*(1.22-.43*q)
-   const y=H*q*(1+(.062*Math.sin(3*u+phase)+.028*Math.sin(8*u))*Math.cos(theta))-.42
-   return new V(X+radius*Math.sin(u)+tilt*q,y,Z+radius*Math.cos(u))
+   const shelf=.026*Math.tanh(4*Math.cos(q*28+Math.sin(4*u+phase)))+.014*Math.sin(58*q+u*7)
+   const shoulder=.081*Math.sin(8*q+phase+Math.cos(3*u))+.054*Math.cos(16*q+phase+u)
+   const spine=(.001+Math.cos(theta)**1.39)*(1.54-.70*q+shoulder)
+   const radius=w*(1+ridges+shelf+(flutes-gully)*(.55+.45*q))*spine
+   const y=H*q*(i===0?1.18:1.06)*(1+(.062*Math.sin(3*u+phase)+.028*Math.sin(8*u))*Math.cos(theta))-.42
+   return coast(new V(X+radius*Math.sin(u)+tilt*q+w*.14*q*q*Math.sin(phase+3*q),y,Z+radius*Math.cos(u)+w*.18*q*q*Math.cos(phase)))
   }
-  const g=surface(i===0?128:68,i===0?68:34,rock)
+  const g=surface(i===0?104:52,i===0?56:28,rock)
   const rgb=[]
   const n=g.attributes.normal,p=g.attributes.position
   for(let k=0;k<n.count;k++){
    const green=T.MathUtils.smoothstep(n.getY(k)+p.getY(k)/H*.28,.49,1)
-   const c=new T.Color(0x84624e).lerp(new T.Color(0x527431),green)
+   const c=new T.Color(0x52454b).lerp(new T.Color(0x638b24),green)
    c.multiplyScalar(.91+.16*Math.sin(p.getY(k)*2+p.getX(k)*.24))
    rgb.push(c.r,c.g,c.b)
   }
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
   cliffs.push(g)
+  const low=surface(i===0?28:16,i===0?14:8,rock)
+  const tint=[]
+  for(let j=0;j<low.attributes.normal.count;j++){
+   const f=T.MathUtils.smoothstep(low.attributes.normal.getY(j)+low.attributes.position.getY(j)/H*.28,.45,.94)
+   tint.push(.115,.063+.18*f,.045)
+  }
+  low.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+  distant.push(low)
   for(let j=0;j<24;j++){
    rand()
-   for(const k of [1,6,7,8]){
-    const pt=rock(j*Math.PI/12,Math.asin((k+.62)/9)*2/Math.PI)
-    tree(pt.x,pt.y,pt.z,w*(.12+rand()*.23),k>6?0x71af2f:0x368544)
+   for(const k of [1,3,5,6,7,8]){
+    const chance=rand(),angle=(j+.44*Math.sin(13*j+i*5+k))*Math.PI/12
+    const level=(k+.36+.56*Math.sin(j*7.33+phase+k))/9
+    const pt=rock(angle,Math.asin(level)*2/Math.PI)
+    // Keep the exposed vertical faces bare. Group small trees on shoulders.
+    const forest=Math.sin(angle*3+phase+level*4)+Math.sin(angle*5-level*2)
+    const foot=rock(angle,Math.asin(level-.065)*2/Math.PI)
+    const run=Math.hypot(foot.x-pt.x,foot.z-pt.z)
+    if(k>1&&(forest<-.51||run<(pt.y-foot.y)*.42))continue
+    const scale=w*(.17+.17*chance)*(1.16-.48*level)
+    for(let l=0;l<3;l++){
+     const anchor=l?rock(angle+.078*l,Math.asin(level+.012*l)*2/Math.PI):pt
+     anchor.x+=(X-anchor.x)*.045
+     anchor.z+=(Z-anchor.z)*.045
+     tree(anchor.x,anchor.y+scale*.044,anchor.z,scale*(1-.125*l),[0x368433,0x145c39,0x64912b][(i+j+l)%3])
+    }
    }
   }
  }
  group.add(weather(new T.Mesh(mergeGeometries(cliffs),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))))
+ const ridge=group.children[0] as T.Mesh
+ const low=weather(new T.Mesh(mergeGeometries(distant),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})))
+ low.visible=false;group.add(low)
  // Extend the shelf below the troughs, with a shallow crown under the trees.
  add(surface(84,18,(a,v)=>{
   const radial=(1.002-.07*v-.929*v**7)*r*(1+.023*Math.sin(a*7)+.016*Math.cos(a*13))
-  return new V(radial*Math.sin(a),-3.6*(1-v)**5+r*.048*v,radial*Math.cos(a))
+  return coast(new V(radial*Math.sin(a),-3.6*(1-v)**5+r*.048*v,radial*Math.cos(a)))
  }),0xd9af77)
+ group.add(weather(finish()))
  for(let i=0;i<220;i++){
   const a=rand()*6.28,b=.38+rand()*.46,X=r*b*Math.sin(a),Z=r*b*Math.cos(a)
   const size=r*(.088+rand()*.19)
-  tree(X,r*.025+size*.21,Z,size,[0x00705c,0x289840,0x79bd26,0x116449,0xb4d839][i%5])
-  if(i%17===0)palm(r*.8*Math.sin(a),-r*.02,r*.8*Math.cos(a),Math.min(r*.56,10)*(.68+rand()*.64))
+  tree(X,r*.025+size*.21,Z,size,[0x00614b,0x24803e,0x5a971e,0x105b40,0x8ba425][i%5])
+  if(i%17===0)palm(r*.895*Math.sin(a),-r*.012,r*.895*Math.cos(a),Math.min(r*.56,10)*(.68+rand()*.64),r*.96)
   if(i%9===0){
-   const d=r*(.022+rand()*.055)
+   const d=r*(.023+rand()*.064)
    const phase=rand()*6
    add(surface(24,13,(u,v)=>{
     const t=Math.PI*(v-.5)
     const bulge=d*(.99+.094*Math.sin(u*4+phase+t)+.058*Math.sin(u*7-t*3))*Math.cos(t)**.72
-    return new V(r*.96*Math.sin(a)+bulge*1.38*Math.sin(u),d*(Math.sin(t)+Math.cos(t)*.16*Math.cos(u)),r*.96*Math.cos(a)+bulge*Math.cos(u))
+    return coast(new V(r*.96*Math.sin(a)+bulge*1.38*Math.sin(u),d*(Math.sin(t)+Math.cos(t)*.16*Math.cos(u)),r*.96*Math.cos(a)+bulge*Math.cos(u)))
    }),0x635662)
   }
  }
@@ -404,7 +463,25 @@ export function island(x:number,z:number,r:number,h:number){
   const a=(x>0?-1:1)*Math.PI*.5+1.63*((i+.3)/28-1)+.046*Math.sin(i*8.4)
   const radius=r*(.914+.028*Math.cos(i*3.7))
   const base=new V(radius*Math.sin(a),r*.035,radius*Math.cos(a))
-  const scale=Math.min(1.55,r*.097)*(.8+.26*Math.sin(i*4))
+  const scale=Math.min(1.47,r*.094)*(.8+.26*Math.sin(i*4))
+  // Small flower sprays sit just above the shore leaves in alternating bunches.
+  if(i%5===1||i%7===3){
+   for(let j=0;j<4;j++){
+    const axis=new V(Math.sin(a+j*1.88)*.35,.74+.18*Math.cos(j*5+i),Math.cos(a+j*1.88)*.35)
+    const center=base.clone().addScaledVector(axis,scale)
+    beam(base,center,.014,0x3c7428)
+    for(let k=0;k<5;k++){
+     const t=k*1.25664+i+j
+     const side=new V(Math.cos(a),0,-Math.sin(a)).multiplyScalar(Math.sin(t))
+     side.y=Math.cos(t)
+     const tip=center.clone().addScaledVector(side,.154*scale)
+     const mid=center.clone().lerp(tip,.58).addScaledVector(new V(Math.sin(a),0,Math.cos(a)),.055*scale)
+     const width=new V(Math.cos(a)*Math.cos(t),-Math.sin(t),-Math.sin(a)*Math.cos(t)).multiplyScalar(.074*scale)
+     face(i%2?0xff3752:0xff771d,center,mid.clone().add(width),tip,mid.clone().sub(width))
+    }
+    add(new T.SphereGeometry(.049,7,4).translate(center.x,center.y,center.z),0xffc032)
+   }
+  }
   // Clusters follow the shelf and leave occasional strips of open sand.
   for(let k=0;k<4;k++){
    const angle=a+.038*Math.sin(k*4.2+i)
@@ -437,7 +514,7 @@ export function island(x:number,z:number,r:number,h:number){
  geo.setAttribute('tint',new T.InstancedBufferAttribute(new Float32Array(colors),3))
  geo.setAttribute('size',new T.InstancedBufferAttribute(new Float32Array(sizes),1))
  const foliage=new T.Mesh(geo,new T.ShaderMaterial({
-  uniforms:{...shadeUniforms,storm,leaves:{value:canopy},clock:time},side:T.DoubleSide,
+  uniforms:{...shadeUniforms,storm,night,leaves:{value:canopy},clock:time},side:T.DoubleSide,
   vertexShader:`
    attribute vec3 centerPos,tint;attribute float size;
    varying vec2 v;varying vec3 color;varying float depth;varying vec3 place;
@@ -449,27 +526,46 @@ export function island(x:number,z:number,r:number,h:number){
     place=(modelMatrix*vec4(centerPos,1.)).xyz+vec3(position.xy*size,size*.29);depth=-p.z;gl_Position=projectionMatrix*p;v=uv;color=tint;
    }`,
   fragmentShader:shadeGLSL+`
-   uniform float storm;
+   uniform float storm,night,airDensity;
    varying vec2 v;varying vec3 color;varying float depth;uniform sampler2D leaves;varying vec3 place;
    void main(){
     vec4 tex=texture2D(leaves,v);if(tex.a<.45)discard;
     float shape=max(0.,1.-dot(v-.5,v-.5)*4.);
-    float light=tex.g*(.26+1.01*v.y+.17*v.x+.28*shape);
+    float light=tex.g*(.31+1.21*v.y+.19*v.x+.31*shape);
     light*=.59+.41*smoothstep(.0,.47,v.y);
     vec3 c=color*light+vec3(.004,.014,.033)+vec3(.125,.09,.002)*pow(light,3.);
-    float sun=pow(max(dot(normalize(place-cameraPosition),normalize(vec3(.39,.51,-1.))),0.),16.);
-    float patches=canopyLight(place+vec3(0.,.4,-1.));
-    c*=vec3(.73,.8,.87)*(.29+.67*patches);
-    c+=vec3(.009,.023,.038)+vec3(.63,.34,.055)*pow(tex.g*v.y,3.)*(.22+.62*patches+sun*.6);
-    c+=vec3(.82,.35,.098)*sun*smoothstep(9.,105.,depth)*.45;
-    c*=mix(vec3(1.),vec3(.045,.095,.155),storm);
-    float density=.006+.012*storm;
-    gl_FragColor=vec4(mix(c,mix(vec3(.332,.69,.856),vec3(.037,.066,.104),storm),1.-exp(-density*density*depth*depth)),1.);
+    float sun=pow(max(dot(normalize(place-cameraPosition),normalize(vec3(-.48,.51,-1.))),0.),16.);
+    float patches=canopyLight(place+vec3(-.3,.46,-.65));
+    c*=.46+.54*shape+.22*v.y;
+    c+=vec3(.18,.136,.018)*pow(max(0.,tex.g*v.y),2.)*patches;
+    c*=vec3(.86,.96,.81)*(.45+.61*patches);
+    c=mix(c,vec3(.045,.128,.042),smoothstep(96.,240.,depth)*.32);
+    c+=vec3(.009,.023,.038)+vec3(.41,.25,.036)*pow(tex.g*v.y,3.)*(.22+.62*patches+sun*.6);
+    c+=vec3(.82,.35,.098)*sun*smoothstep(9.,105.,depth)*.15;
+    c+=.31*sunMist(place,(1.-storm)*(1.-night));
+    c*=mix(vec3(1.),vec3(.28,.42,.44),storm);
+    c*=mix(vec3(1.),vec3(.045,.088,.24),night);
+    float density=airDensity;
+    gl_FragColor=vec4(mix(c,mix(vec3(.332,.69,.856),vec3(.036,.067,.122),storm+night),1.-exp(-density*density*depth*depth)),1.);
     #include <colorspace_fragment>
    }`
  }))
  geo.boundingSphere=new T.Sphere(new V(0,h*.5,0),r+h*.65)
- group.add(foliage);group.position.set(x,0,z);return group
+ const beach=group.children.at(-1)!
+ // Shadow atlas needs the ridge outline and tree crowns. Keep detailed
+ // beach and rock buffers off the GPU until the player approaches.
+ beach.userData.fine=true
+ beach.layers.set(1)
+ ridge.userData.fine=true
+ low.userData.silhouette=true
+ group.add(foliage);group.position.set(x,0,z)
+ group.userData.detail=(distance:number,fast:boolean)=>{
+  const near=distance<(fast?41:72)+storm.value*36
+  ridge.visible=near;low.visible=!near
+  beach.visible=true
+  foliage.visible=true
+ }
+ return group
 }
 // A weathered bridge spans the two headlands at the lagoon mouth.
 // The broad feet sit inside the existing islands, outside the steering limits.
@@ -524,7 +620,22 @@ export function hangingGarden(){
     const p=new V(xx,y-j,zz)
     beam(p,new V(xx,y-j-.26,zz),.021,0x3e6538)
     const w=(rand()-.5)*.77
-    face(rand()>.6?0x7da629:0x32803a,p,new V(xx+w,y-j+.12,zz+.06),new V(xx+w*.87,y-j-.25,zz+.23),new V(xx,y-j-.14,zz+.04))
+    const tint=rand()>.6?0x91bc24:0x21803b
+    const tip=new V(xx+w*.94,y-j-.29,zz+.23+.13*Math.cos(j*8))
+    const center=p.clone().lerp(tip,.42)
+    const ridge=center.clone();ridge.z+=.085
+    const left=center.clone().add(new V(-.11,-w*.28,-.046))
+    const right=center.clone().add(new V(.11,w*.28,.02))
+    face(tint,p,left,tip,ridge)
+    face(0x408919,p,ridge,tip,right)
+    if(Math.sin(i*36+j*15)>.982&&j>1){
+     for(let k=0;k<5;k++){
+      const a=k*Math.PI*.4
+      const petal=new T.SphereGeometry(1,7,5).scale(.055,.094,.043).rotateZ(a)
+      add(petal.translate(tip.x-.076*Math.sin(a),tip.y+.076*Math.cos(a),tip.z+.053),k%2?0xff2042:0xff5065)
+     }
+     blob(tip.x,tip.y,tip.z+.099,.045,.045,.047,0xffcd29)
+    }
    }
   }
   for(let i=0;i<21;i++)blob(s*(2.7+rand()*4),.18,rand()*2+.5,.45+rand(),rand()*1.7,.87,0x564659,1)

@@ -32,8 +32,13 @@ function arm(side:number){
    const curl=palm*smooth(-offset.dot(back),.003,.032)*smooth(offset.dot(across),-.021,.002)
    return {amount,fore,palm,curl}
   },
-  solve(paddle:T.Group){
+  solve(paddle:T.Group,swim:boolean,phase:number){
    const target=wrist.clone().applyQuaternion(paddle.quaternion).add(paddle.position)
+   if(swim){
+    const a=phase+(side>0?Math.PI:0)
+    // Reach forward, sweep down through the water, then recover elbow first.
+    target.set(side*(.365+.15*Math.sin(a)**2),.36+.347*Math.cos(a),.047+.231*Math.sin(a))
+   }
    const dir=target.clone().sub(shoulder)
    const d=T.MathUtils.clamp(dir.length(),Math.abs(a-b)+.001,a+b-.001)
    dir.normalize()
@@ -58,6 +63,7 @@ const across=new V().crossVectors(shaft,back)
 
 export function paddleRig(paddle:T.Group){
  const arms=[arm(-1),arm(1)]
+ let swimming=false
  let deform=(_release:number)=>{}
  function bind(mesh:T.Mesh){
   const geometry=mesh.geometry,position=geometry.attributes.position
@@ -75,10 +81,10 @@ export function paddleRig(paddle:T.Group){
    for(const {i,index,amount,fore,palm,curl} of active){
     p.fromBufferAttribute(rest,i)
     // Feather the fingertips on recovery, keeping the heel of each hand seated.
-    if(palm>0)held.copy(p).addScaledVector(back,-.004*release*curl)
+    if(!swimming&&palm>0)held.copy(p).addScaledVector(back,-.004*release*curl)
      .addScaledVector(across,.009*release*curl).applyQuaternion(paddle.quaternion).add(paddle.position)
     arms[index].deform(p,fore,amount)
-    if(palm>0)p.lerp(held,palm)
+    if(!swimming&&palm>0)p.lerp(held,palm)
     position.setXYZ(i,p.x,p.y,p.z)
    }
    position.needsUpdate=true
@@ -86,8 +92,9 @@ export function paddleRig(paddle:T.Group){
   }
  }
  let phase=0
- return {bind,stroke(dt:number,speed:number,turn:number,idle:number){
-  phase+=dt*(1.55+.175*speed)
+ return {bind,stroke(dt:number,speed:number,turn:number,idle:number,swim=false){
+  swimming=swim
+  phase+=dt*(swim?2.25+.33*speed:1.55+.175*speed)
   const effort=(1-idle)*Math.min(1,speed/6)
   const pull=Math.sin(phase), lift=Math.cos(phase)
   // Pitch the blade down on the pull, feather it on the way back.
@@ -97,8 +104,8 @@ export function paddleRig(paddle:T.Group){
    effort*(-.065-.185*lift-.058*turn)))
   paddle.position.copy(pivot).sub(pivot.applyQuaternion(paddle.quaternion))
   paddle.position.addScaledVector(new V(.024*lift,.047*lift,.058*pull),effort)
-  for(const limb of arms)limb.solve(paddle)
+  for(const limb of arms)limb.solve(paddle,swim,phase)
   deform(effort*smooth(-lift,.25,1))
-  return {pull:pull*effort,lift:lift*effort}
+  return {pull:pull*effort,lift:lift*effort,phase}
  }}
 }

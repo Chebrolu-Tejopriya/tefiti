@@ -29,12 +29,16 @@ export function mariner(){
  const root=new T.Group(),torso=new T.Group()
  root.position.set(-.85,.675,.48);root.rotation.y=Math.PI
  root.scale.setScalar(1.16)
+ const legs:T.Group[]=[]
  for(const s of [-1,1]){
+  const limb=new T.Group()
+  legs.push(limb)
   const x=s*.133,z=-s*.079
-  oval(root,skin,[x,.058,z+.034],[.068,.056,.136])
-  const leg=form(root,skin,[[.045,.049,.061],[.124,.042,.047],[.32,.069,.076],[.49,.065,.074],[.7,.094,.098]])
-  leg.position.set(x,0,z)
+  oval(limb,skin,[x,-.642,z+.034],[.068,.056,.136])
+  const leg=form(limb,skin,[[.045,.049,.061],[.124,.042,.047],[.32,.069,.076],[.49,.065,.074],[.7,.094,.098]])
+  leg.position.set(x,-.7,z)
   leg.rotation.z=s*.092
+  batch(limb);limb.position.y=.7;root.add(limb)
  }
  // Two staggered woven panels with cutwork and a grass fringe.
  form(root,0xd8a969,[[.335,.304,.267],[.59,.266,.238],[.91,.196,.16]],.105)
@@ -135,10 +139,10 @@ export function mariner(){
  head.position.y=.67;torso.add(head)
  let glance=1,previous=0
  const bladeEnd=tip.clone().addScaledVector(direction,.77),contact=new V()
- return {root,head,ready:()=>!proxy.visible||head.userData.loadFailed,bladeEnd:()=>paddle.localToWorld(contact.copy(bladeEnd)),pose(t:number,turn:number,idle:boolean,speed:number,shot?:number){
+ return {root,head,paddle,ready:()=>!proxy.visible||head.userData.loadFailed,bladeEnd:()=>paddle.localToWorld(contact.copy(bladeEnd)),pose(t:number,turn:number,idle:boolean,speed:number,shot?:number,swim=false,swimPitch=0){
   const cycle=t*1.63,dt=T.MathUtils.clamp(t-previous,0,.1)
   glance=T.MathUtils.damp(glance,idle?1:0,3,dt);previous=t
-  const {pull,lift}=rig.stroke(dt,proxy.visible?0:speed,turn,glance)
+  const {pull,lift,phase}=rig.stroke(dt,proxy.visible?0:speed,turn,glance,swim)
   // Pivot at the cord so the shell swings independently of the torso.
   pendant.rotation.z=.13*turn+.064*pull+.021*Math.sin(t*2.8)
   pendant.position.set(.344*Math.sin(pendant.rotation.z),.344*(1-Math.cos(pendant.rotation.z)),.002*(lift+1))
@@ -156,6 +160,14 @@ export function mariner(){
   }
   silk.attributes.position.needsUpdate=true;silk.computeVertexNormals()
   head.rotation.x=.044+.042*Math.cos(t*1.37)-.039*pull
+  for(let i=0;i<legs.length;i++)legs[i].rotation.x=swim?.31*Math.sin(2*phase+i*Math.PI):0
+  if(swim){
+   torso.rotation.set(-.04,.18*Math.sin(phase),.11*Math.cos(phase))
+   head.rotation.x=-.69*swimPitch+.04*Math.sin(phase*2)
+   head.rotation.y=-.24*Math.sin(phase)
+   band.visible=false
+  }else band.visible=true
   animate(t,turn,dt,speed,shot)
+  return phase
  }}
 }
