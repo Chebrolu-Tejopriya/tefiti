@@ -34,8 +34,8 @@ try{
  }
  assert.equal(await p.locator('main button:visible').count(),1)
  assert.equal(await p.locator('main p:visible').count(),0)
- await p.tap('#play');await p.waitForSelector('#frame canvas:visible',{timeout:90000})
- await p.tap('#advance');await p.waitForSelector('#voyage:visible')
+ await p.tap('#play');await p.waitForSelector('#voyage:visible')
+ assert.ok(await p.isHidden('#story'))
  await press(3);await p.waitForSelector('#chart:visible')
  // The chart center can land on a locked chapter. Select the available route explicitly.
  await p.tap('#places button:first-child')

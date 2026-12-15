@@ -145,19 +145,17 @@ function change(next:string){
   $('#play span').textContent=paused?'Resume':resume?'Continue voyage':'Set sail'
  }
 }
-let final=false
-function book(end:boolean){
- final=end
+function showEnding(){
  change('story')
- cast.show(end?8:0,!end)
+ cast.show(8,false)
  const img=$('#frame img') as HTMLImageElement
- img.src=end?new URL('./story/return.jpg',import.meta.url).href:new URL('./story/tala.jpg',import.meta.url).href
- img.alt=end?'The island blooms':'Gramma Tala'
- $('#story small').textContent=end?'Moana · Motunui':'Gramma Tala · Motunui'
- $('#story h2').textContent=end?'The reef sings again':'Before the tide turns'
- $('#story blockquote').textContent=end?'“Two beats, Gramma. One under my feet and one beyond the reef.”':'“When the reef goes quiet, listen here. The Heart still knows the way.”'
- $('#task').textContent=end?(game.companion?'Maui came home with us. ':'Maui brought the fishing boats home. ')+game.rank+' · '+game.score+' pts · ★ '+game.medals.length+'/6 · '+game.found.length+' of 10 shells · '+Math.floor(game.total/60)+' min '+Math.floor(game.total%60)+' sec':'Sail to Tala beneath the arch. Steer with the stick or WASD. Open the chart for help, then Interact when you’re close.'
- $('#advance').textContent=end?'Explore the islands':'Leave Motunui'
+ img.src=new URL('./story/return.jpg',import.meta.url).href
+ img.alt='The island blooms'
+ $('#story small').textContent='Moana · Motunui'
+ $('#story h2').textContent='The reef sings again'
+ $('#story blockquote').textContent='“Two beats, Gramma. One under my feet and one beyond the reef.”'
+ $('#task').textContent=(game.companion?'Maui came home with us. ':'Maui brought the fishing boats home. ')+game.rank+' · '+game.score+' pts · ★ '+game.medals.length+'/6 · '+game.found.length+' of 10 shells · '+Math.floor(game.total/60)+' min '+Math.floor(game.total%60)+' sec'
+ $('#advance').textContent='Explore the islands'
  $('#advance').focus({preventScroll:true})
 }
 function begin(load:boolean){
@@ -174,7 +172,7 @@ function begin(load:boolean){
   if(s.escort&&game.active.includes(5))Object.assign(game,{phase:'escort',task:5,lead:{...s.escort.lead},progress:s.escort.progress})
   follow=helm.heading
   change('sail')
- }else{follow=0;book(false)}
+ }else{follow=0;change('sail');save()}
 }
 $('#advance').onclick=()=>{change('sail');save()}
 $('#play').onclick=()=>state==='pause'?change('sail'):begin(true)
@@ -571,7 +569,7 @@ function render(now:number){
   if(found<game.found.length){save();note(659);note(988,.9,.16)}
   if(game.phase!=='escort')tracking=false
   if(game.restoring&&game.timer>=14){
-   game.done.push(7);game.task=-1;game.phase='roam';save();book(true);return
+   game.done.push(7);game.task=-1;game.phase='roam';save();showEnding();return
   }
   if(game.total>saving){save();saving=game.total+3}
 

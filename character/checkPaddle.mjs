@@ -29,7 +29,7 @@ try{
   await p.locator('#play').evaluate(b=>b.click())
  }
  await open()
- await p.locator('#advance').evaluate(b=>b.click())
+ assert.ok(await p.isVisible('#voyage'))
  await p.keyboard.down('w')
  for(let i=0;i<3;i++){
   if(i===1)await p.setViewportSize({width:390,height:844})

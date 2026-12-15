@@ -73,7 +73,7 @@ try{
   console.log('Rendered',at)
  }
  await p.evaluate(()=>{
-  for(const id of ['leave','play','advance','camera'])document.getElementById(id).click()
+  for(const id of ['leave','play','camera'])document.getElementById(id).click()
  })
  const rest=await p.evaluate(()=>window.stance())
  assert.ok(rest.feet.every(points=>points.length>0))

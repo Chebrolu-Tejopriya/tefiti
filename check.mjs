@@ -37,7 +37,7 @@ try{
  const advance=(n=1,draw=false)=>page.evaluate(([n,d])=>window.advance(n,d),[n,draw])
  const key=async k=>{await page.keyboard.press(k);return advance()}
  const capture=async name=>{await advance(1,true);await page.waitForTimeout(240);await page.screenshot({path:'play-'+name+'.jpg'})}
- await page.click('#play');await page.click('#advance')
+ await page.click('#play');await page.waitForSelector('#voyage:visible')
  const start=(await advance()).z
  await key('h');assert(await page.locator('body.clean').count())
  await key('h');assert.equal(await page.locator('body.clean').count(),0)

@@ -51,7 +51,7 @@ window.testGame={get game(){return game},helm,handle,begin,render,ready:()=>sail
  await page.waitForFunction(()=>window.testGame?.ready())
  const shot=async file=>{await page.waitForTimeout(500);await page.screenshot({path:'sea-'+file+'.jpg'});console.log(file)}
  await shot('menu')
- await page.click('#play');await page.click('#advance')
+ await page.click('#play');await page.waitForSelector('#voyage:visible')
  await shot('sail')
  await page.keyboard.press('m');await shot('map')
  await page.click('#plot')
@@ -74,7 +74,7 @@ window.testGame={get game(){return game},helm,handle,begin,render,ready:()=>sail
  await page.evaluate(()=>window.testGame.game.timer=10.8)
  await shot('home')
  await page.setViewportSize({width:390,height:844})
- await page.evaluate(()=>{const t=window.testGame;t.begin(false);document.querySelector('#advance').click();t.solve(0)})
+ await page.evaluate(()=>{const t=window.testGame;t.begin(false);t.solve(0)})
  await shot('phone')
  await page.click('#radarButton');await shot('phone-map')
  assert.deepEqual(errors,[])

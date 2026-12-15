@@ -26,7 +26,7 @@ try{
  await page.waitForFunction(()=>window.ready?.(),null,{timeout:120000})
  const advance=(n=1,draw=false)=>page.evaluate(([n,d])=>window.advance(n,d),[n,draw])
  const capture=async name=>{await advance(1,true);await page.waitForTimeout(240);await page.screenshot({path:'play-'+name+'.jpg'})}
- await page.click('#play');await page.click('#advance')
+ await page.click('#play');await page.waitForSelector('#voyage:visible')
 
 
  await page.evaluate(()=>window.view(125,-309,0))
