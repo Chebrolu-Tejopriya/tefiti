@@ -140,8 +140,6 @@ function change(next:string){
  $('#camera').setAttribute('aria-pressed',String(portrait))
  if(menu||paused){
   $('h1').textContent=paused?'Paused':'Motunui'
-  $('main p').hidden=!paused
-  if(paused)$('main p').textContent=game.rank+' · '+game.score+' points · '+game.medals.length+' of 6 gold stars · '+game.done.length+'/11 chapters. Tap on gold three strokes in a row for +30 points and full wind once per chapter. Q activates Tailwind. Shells recharge it faster. Clear challenges without mistakes for gold stars.'
   $('#play span').textContent=paused?'Resume':resume?'Continue voyage':'Set sail'
  }
 }
@@ -263,6 +261,7 @@ function handle(code:string){
   else game.notice('Sail closer or open the chart')
  }
 }
+const showPaddleChallenge=false
 const paddleButton=$('#beatPaddle')
 paddleButton.onpointerdown=e=>{
  if(e.button===0&&game.strokes.active){e.preventDefault();handle('act')}
@@ -648,7 +647,7 @@ function render(now:number){
  const effort=game.trial&&playing
  const brace=effort?clamp(-boat.rotation.z*5,-1,1):turn
  const stroke=sailor.pose(t,brace,state==='menu'||game.scene&&!effort,swimmer?1.5+6.5*swimDrive:effort?6+3*Math.abs(brace):speed,filming?reel:undefined,!!swimmer,swimPitch,roll,pitch)
- if(playing)updatePaddle(stroke,controls.thrust>0&&!controls.brake,controls.pad)
+ if(playing&&showPaddleChallenge)updatePaddle(stroke,controls.thrust>0&&!controls.brake,controls.pad)
  updatePassage(ids.includes(6),t,playing&&home<0&&!game.done.includes(7)&&(!game.scene||game.restoring),restore)
  const hunter=pincers.active?pincers:reef
  const counter=game.task===6&&game.pulse>.38
