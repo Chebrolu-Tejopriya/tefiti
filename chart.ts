@@ -71,6 +71,13 @@ export function chart(helm:Helm){
   else if(dist(p,position(nearest))*scale<17)select(position(nearest),nearest)
   else select(p)
  }
+ // A continuous skyline, sunlit slopes and overlapping foothills in island-radius units (100).
+ const relief=[
+  ['#153f39',new Path2D('M-69 24 Q-57 14 -47 -10 Q-41 -23 -30 -19 L-22 -16 Q-17 -18 -12 -34 Q-7 -48 3 -47 Q11 -47 16 -35 L29 -9 Q39 -25 48 -9 Q54 8 69 22 Q41 35 14 30 Q-21 41 -69 24Z')],
+  ['#82aa69',new Path2D('M-61 21 Q-53 14 -44 -8 Q-39 -19 -32 -15 L-25 -11 L-42 15Z M-45 22 Q-22 -4 -9 -32 Q-4 -46 5 -42 Q-1 -31 1 -24 Q3 -17 -6 -7 L-18 13Z M22 13 Q36 -19 42 -11 Q36 -4 37 3Z')],
+  ['#427e50',new Path2D('M-61 23 Q-36 3 -18 11 Q-6 16 8 5 Q23 -8 37 5 L61 22 Q43 30 18 26 Q-15 36 -61 23Z')],
+  ['#94b96e',new Path2D('M-52 21 Q-33 5 -17 15 Q-35 14 -52 21Z M-18 26 Q-6 23 10 8 Q19 0 28 4 Q17 6 10 16 Q3 25 -18 26Z')]
+ ] as const
  function island(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,i:number){
   for(const [s,c] of [[1.26,'#20838366'],[1.1,'#56b4a088'],[1,'#e9c789'],[.88,'#4e9873'],[.61,'#286759'],[.34,'#174f4a']] as const){
    ctx.fillStyle=c;ctx.beginPath()
@@ -81,20 +88,8 @@ export function chart(helm:Helm){
    ctx.fill()
   }
   if(ctx===radar||r<8)return
-  // Engraved relief, with crags and nested windward ridges.
-  ctx.save();ctx.translate(x,y)
-  for(let k=0;k<3;k++){
-   const ox=(k-1)*r*.38,oy=k===1?-r*.15:r*.17,h=r*(k===1?.64:.42)
-   ctx.fillStyle='#163f39';ctx.beginPath();ctx.moveTo(ox-h*.67,oy+h*.52)
-   ctx.lineTo(ox,oy-h*.61);ctx.lineTo(ox+h*.72,oy+h*.54);ctx.fill()
-   ctx.fillStyle='#c9ca76';ctx.beginPath();ctx.moveTo(ox-h*.67,oy+h*.52);ctx.lineTo(ox,oy-h*.61)
-   ctx.lineTo(ox-h*.09,oy);ctx.lineTo(ox+h*.06,oy+h*.19);ctx.fill()
-   ctx.strokeStyle='#efdf8d88';ctx.lineWidth=.8
-   for(let j=0;j<4;j++){
-    ctx.beginPath();ctx.moveTo(ox+j*h*.09,oy-.35*h+j*h*.17)
-    ctx.lineTo(ox+h*(.18+j*.11),oy+h*.45);ctx.stroke()
-   }
-  }
+  ctx.save();ctx.translate(x,y);ctx.scale(r/100,r/100)
+  for(const [color,path] of relief){ctx.fillStyle=color;ctx.fill(path)}
   ctx.restore()
  }
  function marker(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,color:string){
@@ -198,6 +193,11 @@ export function chart(helm:Helm){
    ctx.beginPath();ctx.arc(u,v,10,0,Math.PI*2);ctx.stroke()
    ctx.beginPath();ctx.moveTo(u-16,v);ctx.lineTo(u+16,v);ctx.moveTo(u,v-16);ctx.lineTo(u,v+16);ctx.stroke()
   }
+  // Keep the heading arrow visible against both terrain and course lines.
+  const radius=compact?12:15
+  marker(ctx,x,y,radius+5,'#48edff45')
+  marker(ctx,x,y,radius+1.5,'#66f5ff')
+  marker(ctx,x,y,radius,'#063955')
   ship(ctx,x,y,helm.heading+(landscape?Math.PI/2:0))
  }
  canvas.onpointerdown=e=>{
