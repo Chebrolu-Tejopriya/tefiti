@@ -127,6 +127,7 @@ function change(next:string){
  if(next==='menu'){density=1;resize()}
  if(next!=='story')cast.hide()
  for(const s of ['main','#shade','footer'])$(s).hidden=!menu&&!paused
+ $('#mobileNotice').hidden=!menu
  $('header').hidden=!menu&&!paused&&!sailing
  $('#leave').hidden=next!=='showcase'
  $('#deck').hidden=$('#camera').hidden=$('#pause').hidden=$('#voyage').hidden=!sailing

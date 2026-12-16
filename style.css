@@ -197,6 +197,14 @@ h1{
 }
 main small,#caption small,#sceneTitle small{color:var(--sun);letter-spacing:.26em}
 main p{max-width:min(86vw,26em);text-shadow:0 1px 5px var(--ink);margin-bottom:24px}
+#mobileNotice{display:none}
+@media(max-width:680px),(pointer:coarse) and (hover:none){
+ #mobileNotice:not([hidden]){
+  display:block;width:fit-content;max-width:86vw;padding:9px 13px;
+  background:#032635e6;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;
+  color:#fff5dc;font:14px/1.45 system-ui,sans-serif;text-shadow:none
+ }
+}
 .ornament{width:200px;height:17px;color:transparent;background:var(--braid) center/auto 100%;position:relative;margin:0 0 22px}
 .ornament i{display:none}
 .ornament:before{content:"";position:absolute;inset:-16px;background:url('./bloom.svg') center/contain no-repeat;filter:drop-shadow(0 3px 3px #011d2b66)}
